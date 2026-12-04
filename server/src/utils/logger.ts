@@ -12,18 +12,18 @@ export const logger = winston.createLogger({
   ),
   defaultMeta: { service: 'parksense-api' },
   transports: [
-    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'logs/combined.log' }),
-  ],
-});
-
-if (process.env.NODE_ENV !== 'production') {
-  logger.add(
+    // File transports require a writable filesystem — skip them on serverless (Vercel)
+    ...(process.env.VERCEL
+      ? []
+      : [
+          new winston.transports.File({ filename: 'logs/error.log', level: 'error' as const }),
+          new winston.transports.File({ filename: 'logs/combined.log' }),
+        ]),
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.colorize(),
         winston.format.simple()
       ),
-    })
-  );
-}
+    }),
+  ],
+});
