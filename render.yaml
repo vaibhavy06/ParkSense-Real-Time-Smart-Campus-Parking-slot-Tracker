@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: parksense-backend
+    name: parksense-aktu-api
     env: node
     rootDir: server
     buildCommand: npm run build
