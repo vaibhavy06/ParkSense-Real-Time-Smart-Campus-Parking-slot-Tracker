@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import LinkNext from 'next/link';
 import { useAuthStore } from '../store/authStore';
+import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../utils/api';
 import HeroCarIllustration from '../components/vehicles/HeroCarIllustration';
 import { Sparkles, ArrowRight, ShieldCheck, Cpu, Smartphone, Car, CheckCircle } from 'lucide-react';
@@ -11,6 +12,7 @@ import { Sparkles, ArrowRight, ShieldCheck, Cpu, Smartphone, Car, CheckCircle } 
 export default function LandingPage() {
   const router = useRouter();
   const { isAuthenticated, user } = useAuthStore();
+  const { guestLogin } = useAuth();
   const [stats, setStats] = useState({ total: 90, available: 42, occupied: 38, reserved: 10 });
   const [loading, setLoading] = useState(true);
 
@@ -41,6 +43,19 @@ export default function LandingPage() {
 
   const getDashboardRoute = () => {
     return '/map';
+  };
+
+  // One-click guest access straight to the dashboard — no credentials needed
+  const handleQuickEnter = async () => {
+    if (!isAuthenticated) {
+      try {
+        await guestLogin();
+      } catch (err) {
+        router.push('/login');
+        return;
+      }
+    }
+    router.push('/map');
   };
 
   return (
@@ -75,12 +90,18 @@ export default function LandingPage() {
             </LinkNext>
           ) : (
             <div className="flex items-center space-x-3">
-              <LinkNext href="/login" className="text-xs font-black uppercase tracking-widest text-text-secondary hover:text-text-primary px-4 py-2 transition-colors">
+              <button
+                onClick={handleQuickEnter}
+                className="px-5 py-2.5 rounded-xl bg-accent text-[#F0F2FF] text-xs font-black tracking-widest uppercase shadow-[0_0_15px_rgba(79,142,247,0.2)] hover:bg-opacity-90 hover:shadow-[0_0_25px_var(--accent-glow)] transition-all active:scale-[0.98]"
+              >
+                Try Live Demo
+              </button>
+              <LinkNext href="/login" className="text-xs font-black uppercase tracking-widest text-text-secondary hover:text-text-primary px-3 py-2 transition-colors">
                 Sign In
               </LinkNext>
               <LinkNext
                 href="/register"
-                className="px-5 py-2.5 rounded-xl bg-accent text-[#F0F2FF] text-xs font-black tracking-widest uppercase shadow-[0_0_15px_rgba(79,142,247,0.2)] hover:bg-opacity-90 hover:shadow-[0_0_25px_var(--accent-glow)] transition-all active:scale-[0.98]"
+                className="px-5 py-2.5 rounded-xl border border-glass-border hover:border-glass-border-hover text-text-secondary hover:text-text-primary text-xs font-black tracking-widest uppercase transition-all"
               >
                 Register
               </LinkNext>
@@ -141,13 +162,23 @@ export default function LandingPage() {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
-            <LinkNext
-              href={isAuthenticated ? getDashboardRoute() : '/login'}
-              className="group flex items-center justify-center space-x-2 px-8 py-4 rounded-2xl bg-accent text-[#F0F2FF] font-black text-xs tracking-widest uppercase shadow-[0_4px_25px_rgba(79,142,247,0.3)] hover:shadow-[0_0_30px_var(--accent-glow)] transition-all active:scale-[0.98]"
-            >
-              <span>{isAuthenticated ? 'View Telemetry Map' : 'Reserve Slot Now'}</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-            </LinkNext>
+            {isAuthenticated ? (
+              <LinkNext
+                href={getDashboardRoute()}
+                className="group flex items-center justify-center space-x-2 px-8 py-4 rounded-2xl bg-accent text-[#F0F2FF] font-black text-xs tracking-widest uppercase shadow-[0_4px_25px_rgba(79,142,247,0.3)] hover:shadow-[0_0_30px_var(--accent-glow)] transition-all active:scale-[0.98]"
+              >
+                <span>View Telemetry Map</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+              </LinkNext>
+            ) : (
+              <button
+                onClick={handleQuickEnter}
+                className="group flex items-center justify-center space-x-2 px-8 py-4 rounded-2xl bg-accent text-[#F0F2FF] font-black text-xs tracking-widest uppercase shadow-[0_4px_25px_rgba(79,142,247,0.3)] hover:shadow-[0_0_30px_var(--accent-glow)] transition-all active:scale-[0.98]"
+              >
+                <span>Reserve Slot Now</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+              </button>
+            )}
             <LinkNext
               href="/login"
               className="flex items-center justify-center px-8 py-4 rounded-2xl border border-glass-border hover:border-glass-border-hover bg-bg-surface/40 hover:bg-bg-surface/70 text-text-secondary hover:text-text-primary text-xs font-black tracking-widest uppercase transition-all"

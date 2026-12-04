@@ -1,5 +1,5 @@
 import prisma from '../services/db';
-import { invalidateCache } from './redis';
+import { invalidateCache } from '../services/redis';
 
 // Serverless-safe replacement for the cron auto-release job:
 // expires overdue ACTIVE reservations and frees their slots on demand.
