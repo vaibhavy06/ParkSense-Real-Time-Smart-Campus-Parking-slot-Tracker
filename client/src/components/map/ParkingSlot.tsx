@@ -108,17 +108,17 @@ export default function ParkingSlot({
 
   // Base slot rect classes
   const getSlotBorderClass = () => {
-    if (slot.isDisabled) return 'stroke-disabled fill-disabled/10';
-    if (isHighlighted) return 'stroke-accent fill-accent-glow/15';
+    if (slot.isDisabled) return 'stroke-disabled fill-disabled-dim';
+    if (isHighlighted) return 'stroke-accent fill-accent-glow';
     
     if (slot.status === 'AVAILABLE') {
-      return 'stroke-available/30 fill-available/5 hover:fill-available/10 hover:stroke-available/60 dashed';
+      return 'stroke-available-glow fill-available-dim hover:fill-available-dim hover:stroke-available dashed';
     }
     if (slot.status === 'OCCUPIED') {
-      return 'stroke-occupied/35 fill-occupied/5';
+      return 'stroke-occupied-glow fill-occupied-dim';
     }
     if (slot.status === 'RESERVED') {
-      return 'stroke-reserved/45 fill-reserved/5';
+      return 'stroke-reserved-glow fill-reserved-dim';
     }
     return '';
   };

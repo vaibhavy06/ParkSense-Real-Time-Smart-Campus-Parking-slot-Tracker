@@ -5,18 +5,36 @@ import { useAuth } from '../../hooks/useAuth';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import HeroCarIllustration from '../../components/vehicles/HeroCarIllustration';
-import { Mail, Lock, ShieldAlert, Sparkles, KeyRound, ArrowRight } from 'lucide-react';
+import GoogleSimulatorModal from '../../components/auth/GoogleSimulatorModal';
+import OtpDialog from '../../components/auth/OtpDialog';
+import { Mail, Lock, ShieldAlert, Sparkles, KeyRound, ArrowRight, Phone } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, isLoggingIn, loginError, isAuthenticated, user } = useAuth();
+  const {
+    login,
+    isLoggingIn,
+    loginError,
+    isAuthenticated,
+    user,
+    googleLogin,
+    isGoogleLoggingIn,
+    sendOtp,
+    verifyOtp,
+    isSendingOtp,
+    isVerifyingOtp,
+    guestLogin,
+    isGuestLoggingIn,
+  } = useAuth();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isGoogleOpen, setIsGoogleOpen] = useState(false);
+  const [isOtpOpen, setIsOtpOpen] = useState(false);
 
   // Already authenticated check
   useEffect(() => {
-    if (isAuthenticated && user) {
+    if (isAuthenticated && user && user.id !== 'mock_guest_user_parksense') {
       if (user.role === 'ADMIN') router.push('/admin');
       else if (user.role === 'GUARD') router.push('/guard');
       else router.push('/map');
@@ -58,13 +76,12 @@ export default function LoginPage() {
 
         {/* Brand logo header */}
         <Link href="/" className="flex items-center space-x-3 relative z-10 hover:opacity-90 transition-opacity">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-[#1e3a8a] flex items-center justify-center shadow-[0_0_20px_var(--accent-glow)] border border-accent/40">
-            <span className="font-mono font-black text-lg text-white">P</span>
-          </div>
-          <div>
-            <span className="text-base font-black tracking-widest text-[#F0F2FF] font-display">PARKSENSE</span>
-            <span className="text-[7px] font-black tracking-widest text-accent uppercase block -mt-1 font-mono">AKTU Smart Campus</span>
-          </div>
+          <span className="font-display font-black lowercase tracking-tight text-xl text-[#F0F2FF]">
+            park<span className="text-accent">sense</span>
+          </span>
+          <span className="text-[7px] font-black tracking-[0.25em] text-accent uppercase font-mono border-l border-glass-border pl-3">
+            AKTU Smart Campus
+          </span>
         </Link>
 
         {/* Center content car model */}
@@ -101,11 +118,10 @@ export default function LoginPage() {
         <div className="w-full max-w-md p-8 sm:p-10 rounded-3xl border border-glass-border bg-bg-surface/85 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
           
           {/* Logo for mobile view */}
-          <div className="flex lg:hidden items-center justify-center space-x-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-[#1e3a8a] flex items-center justify-center border border-accent/40 shadow-lg shadow-accent/20">
-              <span className="font-mono font-black text-lg text-white">P</span>
-            </div>
-            <span className="text-lg font-black tracking-widest text-[#F0F2FF] font-display">PARKSENSE</span>
+          <div className="flex lg:hidden items-center justify-center mb-8">
+            <span className="font-display font-black lowercase tracking-tight text-2xl text-[#F0F2FF]">
+              park<span className="text-accent">sense</span>
+            </span>
           </div>
 
           <div className="text-center mb-8">
@@ -131,7 +147,7 @@ export default function LoginPage() {
                   placeholder="e.g. student@parksense.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-text-primary text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-white text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
                 />
               </div>
             </div>
@@ -148,7 +164,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-text-primary text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-white text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
                 />
               </div>
             </div>
@@ -160,14 +176,80 @@ export default function LoginPage() {
               </div>
             )}
 
-            <button
+             <button
               type="submit"
-              disabled={isLoggingIn}
+              disabled={isLoggingIn || isGoogleLoggingIn}
               className="w-full py-4 rounded-2xl bg-accent text-[#F0F2FF] font-black text-xs tracking-widest uppercase shadow-[0_4px_20px_rgba(79,142,247,0.25)] hover:bg-opacity-90 hover:shadow-[0_0_20px_var(--accent-glow)] transition-all active:scale-[0.98] disabled:opacity-50"
             >
               {isLoggingIn ? 'Logging you in...' : 'Enter Console'}
             </button>
+
+            <div className="relative flex py-2 items-center">
+              <div className="flex-grow border-t border-glass-border"></div>
+              <span className="flex-shrink mx-4 text-[9px] font-black uppercase tracking-widest text-text-muted">or</span>
+              <div className="flex-grow border-t border-glass-border"></div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsGoogleOpen(true)}
+              disabled={isLoggingIn || isGoogleLoggingIn || isSendingOtp || isVerifyingOtp}
+              className="w-full py-4 rounded-2xl border border-glass-border bg-bg-surface/50 text-[#F0F2FF] hover:text-white font-black text-xs tracking-widest uppercase transition-all flex items-center justify-center space-x-3 active:scale-[0.98] group hover:bg-white/5 hover:border-glass-border-hover disabled:opacity-50"
+            >
+              <svg className="w-4 h-4 transition-transform group-hover:scale-110" viewBox="0 0 24 24">
+                <path
+                  fill="#EA4335"
+                  d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.114-5.136 4.114A5.99 5.99 0 0 1 8 12.527a5.99 5.99 0 0 1 5.99-5.99c2.39 0 4.347 1.34 5.3 3.3l3.864-2.25C21.2 4.16 17.06 1.732 12.24 1.732a10.77 10.77 0 0 0-10.74 10.795a10.77 10.77 0 0 0 10.74 10.795c5.845 0 10.535-4.22 10.535-10.795a9.8 9.8 0 0 0-.25-2.247H12.24Z"
+                />
+              </svg>
+              <span>{isGoogleLoggingIn ? 'Connecting...' : 'Continue with Google'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsOtpOpen(true)}
+              disabled={isLoggingIn || isGoogleLoggingIn || isSendingOtp || isVerifyingOtp || isGuestLoggingIn}
+              className="w-full py-4 rounded-2xl border border-glass-border bg-bg-surface/50 text-[#F0F2FF] hover:text-white font-black text-xs tracking-widest uppercase transition-all flex items-center justify-center space-x-3 active:scale-[0.98] group hover:bg-white/5 hover:border-glass-border-hover disabled:opacity-50 mt-3 hover:shadow-[0_0_15px_rgba(79,142,247,0.1)] focus:border-accent"
+            >
+              <Phone className="w-4 h-4 transition-transform group-hover:scale-110 text-accent" />
+              <span>{isSendingOtp ? 'Sending code...' : 'Sign In with Phone'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await guestLogin();
+                } catch (err) {}
+              }}
+              disabled={isLoggingIn || isGoogleLoggingIn || isSendingOtp || isVerifyingOtp || isGuestLoggingIn}
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#4F8EF7] to-[#1e3a8a] text-[#F0F2FF] hover:text-white font-black text-xs tracking-widest uppercase transition-all flex items-center justify-center space-x-3 active:scale-[0.98] group disabled:opacity-50 mt-3 shadow-lg shadow-accent/20 hover:shadow-accent/40"
+            >
+              <Sparkles className="w-4 h-4 transition-transform group-hover:rotate-12 group-hover:scale-110 text-white animate-pulse" />
+              <span>{isGuestLoggingIn ? 'Entering Map...' : 'One-Click Guest Access'}</span>
+            </button>
           </form>
+
+          <GoogleSimulatorModal
+            isOpen={isGoogleOpen}
+            onClose={() => setIsGoogleOpen(false)}
+            onSuccess={async (profile) => {
+              await googleLogin({ profile });
+            }}
+          />
+
+          <OtpDialog
+            isOpen={isOtpOpen}
+            onClose={() => setIsOtpOpen(false)}
+            onSendOtp={async (phoneNum) => {
+              return await sendOtp(phoneNum);
+            }}
+            onVerifyOtp={async (phoneNum, codeNum) => {
+              await verifyOtp({ phone: phoneNum, code: codeNum });
+            }}
+            isSending={isSendingOtp}
+            isVerifying={isVerifyingOtp}
+          />
 
           {/* Register Redirect */}
           <div className="text-center mt-6 text-xs">

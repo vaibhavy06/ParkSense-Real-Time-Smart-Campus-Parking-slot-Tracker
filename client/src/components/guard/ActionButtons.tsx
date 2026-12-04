@@ -17,7 +17,7 @@ export default function ActionButtons({
   isSubmitting,
   disabled,
 }: ActionButtonsProps) {
-  const statuses = ['AVAILABLE', 'OCCUPIED', 'RESERVED', 'DISABLED'];
+  const statuses = ['AVAILABLE', 'OCCUPIED', 'DISABLED'];
 
   return (
     <div className="flex flex-col space-y-6">

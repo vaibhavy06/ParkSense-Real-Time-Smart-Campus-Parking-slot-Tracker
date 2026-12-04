@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Outfit, Inter, Space_Mono } from 'next/font/google';
+import { Toaster } from 'react-hot-toast';
 import './globals.css';
 import Providers from './providers';
 
@@ -58,9 +59,37 @@ export default function RootLayout({
       <body className="font-body bg-bg-base text-text-primary antialiased selection:bg-accent-glow selection:text-text-primary">
         <Providers>
           {children}
+          <Toaster 
+            position="bottom-right"
+            toastOptions={{
+              style: {
+                background: 'rgba(21, 25, 33, 0.9)',
+                color: '#E2E8F0',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                borderRadius: '16px',
+                fontSize: '12px',
+                fontFamily: 'var(--font-mono)',
+                fontWeight: 'bold',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+              },
+              success: {
+                iconTheme: {
+                  primary: '#10B981',
+                  secondary: '#0F172A',
+                },
+              },
+              error: {
+                iconTheme: {
+                  primary: '#EF4444',
+                  secondary: '#0F172A',
+                },
+              },
+            }}
+          />
         </Providers>
       </body>
     </html>
   );
 }
-

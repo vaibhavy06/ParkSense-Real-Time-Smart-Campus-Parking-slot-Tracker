@@ -1,118 +1,129 @@
-# 🚗 ParkSense: Real-Time Smart Campus Parking Slot Tracker
+# ParkSense - Real-Time Smart Campus Parking Tracker
 
-**ParkSense** is a complete, production-grade web application built to solve daily parking congestion on engineering college campuses (optimized for AKTU-affiliated institutions in India). It features an interactive **Custom SVG live-updating campus map**, an automated **15-minute slot reservation system**, a dedicated **gate security guard console**, and executive **Recharts utilization analytics**.
+ParkSense is a full-stack, real-time web application designed to solve parking congestion and management on the AKTU campus. It provides a live telemetry dashboard, an interactive spatial map, and a reservation system that ensures a seamless parking experience for Students, Faculty, Guards, and Administrators.
 
----
+## 🚀 Features
 
-## 🏗️ Monorepo Architecture Overview
+- **Real-Time Spatial Map:** A stunning, interactive, and responsive SVG-based campus map showcasing parking zones (Main Gate, Academic Block, Hostel & Canteen, Faculty Block) with live availability indicators.
+- **Smart Reservation System:** Users can place a 15-minute hold on a parking slot. The slot automatically expires and returns to the general pool if the user does not arrive in time.
+- **Role-Based Access Control (RBAC):**
+  - **Student:** Can view availability and reserve slots in designated general zones.
+  - **Faculty:** Has exclusive access to reserve and view slots in the Faculty Block.
+  - **Guard:** Can manage live entries/exits, verify reservations via QR/Number Plates, and manually toggle slot statuses.
+  - **Admin:** Has full access to view advanced analytics (peak hours, occupancy trends, zone utilization) and system simulations.
+- **Live Telemetry & Sockets:** Powered by Socket.io, the application instantly broadcasts slot status changes across all connected clients without needing a page refresh.
+- **Authentication & Security:** Robust JWT-based authentication stored in `httpOnly` cookies ensures secure sessions, along with a Google Login simulator and OTP-based login methods.
 
-This project is organized as a clean TypeScript-orchestrated monorepo:
-* **`/server`**: Node.js + Express backend running SQLite (Prisma ORM), node-cron auto-releases, a live demo simulator, and Socket.io broadcasts.
-* **`/client`**: Next.js 14 App Router + Tailwind CSS, Framer Motion, Zustand state sync, React Query (TanStack Query), and Recharts charts.
-* **`/client/public/manifest.json`**: PWA registration so students can install the tracker directly on their phone home screens.
+## 🛠️ Technology Stack
 
----
+### Frontend (Client)
+- **Framework:** [Next.js](https://nextjs.org/) (App Router, React 18)
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/) (Deep-space dark glassmorphic design)
+- **State Management:** [Zustand](https://zustand-demo.pmnd.rs/) (Client-side state) & React Query (Server-state synchronization)
+- **Icons:** Lucide React
+- **Graphics:** Custom SVG layouts and CSS micro-animations
 
-## ⚡ Quick Start (Local Setup)
+### Backend (Server)
+- **Framework:** Node.js with [Express.js](https://expressjs.com/)
+- **Database ORM:** [Prisma](https://www.prisma.io/)
+- **Database Engine:** SQLite (Development) / PostgreSQL (Production ready)
+- **Real-Time Engine:** [Socket.io](https://socket.io/)
+- **Authentication:** JSON Web Tokens (JWT) & bcrypt for password hashing
+- **Caching:** Redis integration available for high-throughput scaling
 
-To run the application locally on your Windows environment, follow these steps:
+## 📦 Project Structure
+
+The repository is structured as a monorepo containing both the client and the server:
+
+```text
+smartparking/
+├── client/                 # Next.js Frontend Application
+│   ├── src/app/            # App Router pages (Map, Auth, Admin, Guard, etc.)
+│   ├── src/components/     # Reusable UI components (Map SVG, HUDs, Overlays)
+│   ├── src/hooks/          # Custom React Query hooks (useAuth, useReservation)
+│   ├── src/store/          # Zustand state managers
+│   └── tailwind.config.ts  # Tailwind UI token definitions
+│
+├── server/                 # Express.js Backend API
+│   ├── prisma/             # Database schema and seed scripts
+│   ├── src/controllers/    # API logic (auth, reservations, slots, logs)
+│   ├── src/middleware/     # Security and role-verification middlewares
+│   ├── src/routes/         # API endpoint definitions
+│   └── src/index.ts        # Server entry point & Socket.io setup
+└── README.md
+```
+
+## 💻 Getting Started (Local Development)
+
+### Prerequisites
+- Node.js (v18+)
+- npm or yarn
 
 ### 1. Install Dependencies
-Run from the root directory to install packages in both the `/client` and `/server` subfolders:
+Install dependencies for both the frontend and the backend.
 ```bash
-npm run install:all
+# In the root directory (if you have a root package.json)
+npm install
+
+# Or manually:
+cd client && npm install
+cd ../server && npm install
 ```
 
-### 2. Pushes Database Schema & Seed Data
-Initialize the lightweight local SQLite database (`dev.db`) and seed it with 90 slots, 5 default users, active reservations, and 50 historical logs:
+### 2. Configure Environment Variables
+Ensure you have the required `.env` files set up.
+
+**Backend (`server/.env`):**
+```env
+PORT=5000
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="your_super_secret_jwt_key"
+NODE_ENV=development
+```
+
+**Frontend (`client/.env.local`):**
+```env
+NEXT_PUBLIC_API_URL="http://localhost:5000/api"
+NEXT_PUBLIC_SOCKET_URL="http://localhost:5000"
+```
+
+### 3. Initialize the Database
+Run Prisma migrations and seed the database with mock slots, zones, and users.
 ```bash
-# Move into server
 cd server
-
-# Synchronize tables
+npx prisma generate
 npx prisma db push
-
-# Populate with mock AKTU-campus data
 npm run prisma:seed
-
-# Return to root
-cd ..
 ```
 
-### 3. Run Both Servers Concurrently
-Open two separate terminal windows (or run from root using the concurrent commands):
-* **Terminal 1 (Backend)**: `npm run dev:server` (Starts Express and Socket.io on port `5000`)
-* **Terminal 2 (Frontend)**: `npm run dev:client` (Starts Next.js App Router on port `3000`)
+### 4. Run the Application
+You can run both servers simultaneously.
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-## 👥 Pre-Configured Demo Accounts
-
-Use these accounts to test the various dashboards:
-* **College Director (Admin)**: `admin@parksense.in` (Password: `admin123`)
-* **HOD CSE (Faculty)**: `faculty@parksense.in` (Password: `faculty123`)
-* **Gate Security (Guard)**: `guard@parksense.in` (Password: `guard123`)
-* **Vaibhav Yadav (Student)**: `student1@parksense.in` (Password: `student123`)
-
-*(Hint: Use the "⚡ Quick Demo Logins" buttons on the `/login` screen to bypass typing!)*
-
----
-
-## 📡 IoT-Ready Hardware Sensor Architecture
-
-While this MVP runs on a background **Live Traffic Simulation Engine** (generating realistic entries and exits every 30s), the architecture is 100% ready to bind real hardware sensors for production deployment:
-
-```mermaid
-graph TD
-    Sensor[Ultrasonic Sensor HC-SR04] -->|Distance < 100cm| Micro[ESP32 / Raspberry Pi]
-    Micro -->|JSON HTTP POST + API Key| API[POST /api/iot/slot-update]
-    API -->|Validation & DB Write| Prisma[Prisma ORM & SQLite/Postgres]
-    API -->|Broadcast state| Socket[Socket.io Broadcast]
-    Socket -->|Instant Color Redraw| Client[Next.js Interactive Map]
+**Start the Backend API (runs on port 5000):**
+```bash
+cd server
+npm run dev
 ```
 
-### 1. Hardware Integration Guide
-To deploy physical hardware in each campus parking slot:
-* **Sensors**: Install an **HC-SR04 ultrasonic sensor** (or geomagnetism induction loop) mounted directly over/under each parking slot.
-* **Microcontrollers**: Connect sensors in groups to an **ESP32 NodeMCU** or **Raspberry Pi Pico W**.
-* **Detection Logic**: Program the microcontroller to measure distance. If the distance drops below 120cm (indicating a parked car), mark the slot as `occupied`. If it reads above 120cm, mark it as `free`.
-
-### 2. Dedicated IoT API Endpoint (Proposed)
-Add the following endpoint to `server/src/routes/api.ts` to receive sensor updates directly:
-
-```typescript
-// POST /api/iot/slot-update
-router.post('/iot/slot-update', async (req, res) => {
-  const { slotId, occupied, apiKey } = req.body;
-
-  // Simple IoT Device API Key authorization
-  if (apiKey !== process.env.IOT_API_KEY) {
-    return res.status(401).json({ error: "Invalid IoT registration key." });
-  }
-
-  const targetStatus = occupied ? 'OCCUPIED' : 'AVAILABLE';
-
-  try {
-    await prisma.slot.update({
-      where: { id: slotId },
-      data: { status: targetStatus }
-    });
-
-    // Invalidate Redis caches and broadcast to WebSockets
-    await invalidateCache('parksense:slots');
-    await emitSlotUpdate(slotId, targetStatus);
-
-    return res.status(200).json({ success: true, slotId, status: targetStatus });
-  } catch (err) {
-    return res.status(500).json({ error: "IoT database sync failure." });
-  }
-});
+**Start the Frontend Next.js app (runs on port 3000):**
+```bash
+cd client
+npm run dev
 ```
 
-### 3. MQTT Broker Alternative for Large Deployments
-For deployments spanning more than 200 parking spots, HTTP polling or raw POST requests create unnecessary network overhead:
-* **Broker**: Deploy an **Eclipse Mosquitto** MQTT Broker on a campus server.
-* **Publishing**: Microcontrollers publish small payloads (`parksense/slots/A-01 -> {"occupied": true}`) on occupancy state changes.
-* **Subscribing**: The Express backend runs an MQTT client subscription worker. When a message is received, it pushes it through the same Prisma DB + Socket.io pipeline. This reduces latency to **sub-50ms** and lowers microcontroller battery usage.
+Visit `http://localhost:3000` in your browser.
+
+## 👥 Default Seeded Accounts
+You can test the application using the following seeded accounts:
+- **Admin:** `admin@parksense.in` / `admin123`
+- **Faculty:** `faculty@parksense.in` / `faculty123`
+- **Student:** `student1@parksense.in` / `student123`
+- **Guard:** `guard@parksense.in` / `guard123`
+
+## 🎨 Design Philosophy
+ParkSense utilizes a "Deep-Space Dark Glassmorphic" design language. It emphasizes clear, neon-accented telemetry data layered over frosted glass panels to give users an immediate, high-tech understanding of the campus parking situation at a glance.
+
+## 🔒 Security
+- All sensitive API routes are strictly protected by `authenticateToken` middleware.
+- Passwords are salted and hashed using `bcrypt`.
+- Authentication state is persisted securely using `httpOnly`, `SameSite=lax` browser cookies to prevent XSS attacks.

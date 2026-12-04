@@ -13,6 +13,7 @@ import SlotPicker from '../../components/reservation/SlotPicker';
 import ConfirmStep from '../../components/reservation/ConfirmStep';
 import SuccessScreen from '../../components/reservation/SuccessScreen';
 import { SlotData, ZoneData } from '../../store/slotStore';
+import { ReservationData } from '../../store/reservationStore';
 import { Sparkles } from 'lucide-react';
 
 function ReserveSlotWizard() {
@@ -29,6 +30,9 @@ function ReserveSlotWizard() {
   const [step, setStep] = useState(1);
   const [selectedZone, setSelectedZone] = useState<ZoneData | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<SlotData | null>(null);
+  // Snapshot of the ticket shown on the success step so the QR stays on screen
+  // even after the hold expires and the active-reservation query returns null.
+  const [ticketReservation, setTicketReservation] = useState<ReservationData | null>(null);
 
   // Auth guard
   useEffect(() => {
@@ -40,10 +44,10 @@ function ReserveSlotWizard() {
   // Handle direct slot parameter landing (e.g. redirect from Live Map hover tooltip)
   useEffect(() => {
     if (slotIdParam && slots.length > 0) {
-      const slot = slots.find((s) => s.id === slotIdParam);
+      const slot = slots.find((s: any) => s.id === slotIdParam);
       if (slot) {
         setSelectedSlot(slot);
-        const zone = zones.find((z) => z.id === slot.zoneId);
+        const zone = zones.find((z: any) => z.id === slot.zoneId);
         if (zone) setSelectedZone(zone);
         setStep(3); // Jump directly to Confirm!
       }
@@ -52,8 +56,11 @@ function ReserveSlotWizard() {
 
   // Jump to step 4 if they already have an active reservation (and we are not on step 4 yet)
   useEffect(() => {
-    if (activeReservation && step !== 4 && !slotIdParam) {
-      setStep(4);
+    if (activeReservation) {
+      setTicketReservation(activeReservation);
+      if (step !== 4 && !slotIdParam) {
+        setStep(4);
+      }
     }
   }, [activeReservation, step, slotIdParam]);
 
@@ -70,7 +77,8 @@ function ReserveSlotWizard() {
   const handleConfirm = async (vehicleNo: string) => {
     if (!selectedSlot) return;
     try {
-      await reserveSlot(selectedSlot.id);
+      const result = await reserveSlot({ slotId: selectedSlot.id, vehicleNo });
+      if (result?.reservation) setTicketReservation(result.reservation);
       setStep(4);
     } catch (err) {
       // Handled by the useReservation hook
@@ -140,8 +148,8 @@ function ReserveSlotWizard() {
               />
             )}
 
-            {step === 4 && activeReservation && (
-              <SuccessScreen reservation={activeReservation} />
+            {step === 4 && ticketReservation && (
+              <SuccessScreen reservation={ticketReservation} />
             )}
           </div>
 

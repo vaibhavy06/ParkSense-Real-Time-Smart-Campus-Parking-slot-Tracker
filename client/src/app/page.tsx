@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import LinkNext from 'next/link';
 import { useAuthStore } from '../store/authStore';
+import { apiFetch } from '../utils/api';
 import HeroCarIllustration from '../components/vehicles/HeroCarIllustration';
 import { Sparkles, ArrowRight, ShieldCheck, Cpu, Smartphone, Car, CheckCircle } from 'lucide-react';
 
@@ -17,17 +18,13 @@ export default function LandingPage() {
   useEffect(() => {
     async function fetchStats() {
       try {
-        const res = await fetch('/api/slots');
-        if (res.ok) {
-          const slots = await res.json();
-          if (Array.isArray(slots)) {
-            const total = slots.length;
-            const available = slots.filter((s: any) => s.status === 'AVAILABLE' && !s.isDisabled).length;
-            const occupied = slots.filter((s: any) => s.status === 'OCCUPIED').length;
-            const reserved = slots.filter((s: any) => s.status === 'RESERVED').length;
-            const disabled = slots.filter((s: any) => s.status === 'DISABLED' || s.isDisabled).length;
-            setStats({ total, available, occupied, reserved });
-          }
+        const slots = await apiFetch('/slots');
+        if (Array.isArray(slots)) {
+          const total = slots.length;
+          const available = slots.filter((s: any) => s.status === 'AVAILABLE' && !s.isDisabled).length;
+          const occupied = slots.filter((s: any) => s.status === 'OCCUPIED').length;
+          const reserved = slots.filter((s: any) => s.status === 'RESERVED').length;
+          setStats({ total, available, occupied, reserved });
         }
       } catch (err) {
         console.error('Failed to fetch slot counts for landing page:', err);
@@ -43,9 +40,6 @@ export default function LandingPage() {
   }, []);
 
   const getDashboardRoute = () => {
-    if (!user) return '/login';
-    if (user.role === 'ADMIN') return '/admin';
-    if (user.role === 'GUARD') return '/guard';
     return '/map';
   };
 
@@ -56,14 +50,13 @@ export default function LandingPage() {
 
       {/* Header Bar */}
       <header className="relative z-50 max-w-7xl mx-auto px-6 py-5 flex items-center justify-between border-b border-glass-border">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-[#1e3a8a] flex items-center justify-center shadow-[0_0_20px_var(--accent-glow)] border border-accent/40">
-            <span className="font-mono font-black text-lg text-white">P</span>
-          </div>
-          <div>
-            <span className="text-lg font-black tracking-widest text-[#F0F2FF] font-display">PARKSENSE</span>
-            <span className="text-[8px] font-black tracking-widest text-accent uppercase block -mt-1 font-mono">AKTU Smart Campus</span>
-          </div>
+        <div className="flex items-center">
+          <span className="font-display font-black lowercase tracking-tight text-2xl text-[#F0F2FF]">
+            park<span className="text-accent">sense</span>
+          </span>
+          <span className="text-[8px] font-black tracking-[0.25em] text-accent uppercase font-mono ml-3 hidden sm:block">
+            AKTU Smart Campus
+          </span>
         </div>
 
         <nav className="hidden md:flex items-center space-x-8">
@@ -265,7 +258,7 @@ export default function LandingPage() {
       <footer className="relative z-10 border-t border-glass-border bg-bg-surface/30">
         <div className="max-w-7xl mx-auto px-6 py-12 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-text-secondary">
           <div className="flex items-center space-x-2">
-            <span className="font-mono font-black text-text-primary tracking-widest uppercase">PARKSENSE</span>
+            <span className="font-display font-black lowercase tracking-tight text-text-primary">parksense</span>
             <span>|</span>
             <span>© 2026 ParkSense IoT. All rights reserved.</span>
           </div>

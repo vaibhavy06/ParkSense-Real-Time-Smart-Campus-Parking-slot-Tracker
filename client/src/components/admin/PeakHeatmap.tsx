@@ -2,44 +2,35 @@
 
 import React, { useState } from 'react';
 
-export default function PeakHeatmap() {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  
-  // Show key selective hours to fit screen cleanly
-  const hours = [
-    8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
-  ];
+interface PeakCell {
+  day: string; // 'Sun' | 'Mon' | ... | 'Sat'
+  hour: number;
+  value: number; // 0-100
+}
 
-  // Hover state
+interface PeakHeatmapProps {
+  data?: PeakCell[];
+}
+
+const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export default function PeakHeatmap({ data = [] }: PeakHeatmapProps) {
   const [hoveredCell, setHoveredCell] = useState<{
     day: string;
     hour: number;
     value: number;
   } | null>(null);
 
-  // Generate a realistic, deterministic occupancy factor based on day and hour
-  const getCellOccupancy = (dayIndex: number, hour: number) => {
-    // Weekends (dayIndex 5 and 6) have very low usage
-    if (dayIndex >= 5) {
-      return 10 + Math.floor((hour % 4) * 8);
-    }
+  // Lookup: "Mon-9" -> value
+  const cellMap = new Map<string, number>();
+  for (const cell of data) {
+    cellMap.set(`${cell.day}-${cell.hour}`, cell.value);
+  }
 
-    // Midweek (Tue/Wed/Thu) are highest, Mon/Fri slightly lower
-    const dayFactor = dayIndex === 0 || dayIndex === 4 ? 0.85 : 1.0;
-    
-    // Core class hours: 9am-12pm and 2pm-4pm are highest
-    let base = 25;
-    if (hour >= 9 && hour <= 11) base = 85;
-    else if (hour === 12 || hour === 13) base = 60; // lunch break dip
-    else if (hour >= 14 && hour <= 16) base = 75;
-    else if (hour === 8) base = 70; // arrival hour
-    else if (hour === 17) base = 40; // departure hour
-    else if (hour >= 18) base = 15;
+  const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+  const days = DAY_ORDER;
 
-    // Add slight deterministic variance
-    const variance = ((dayIndex * hour) % 7) - 3;
-    return Math.min(100, Math.max(0, Math.round(base * dayFactor + variance)));
-  };
+  const getCellValue = (day: string, hour: number) => cellMap.get(`${day}-${hour}`) ?? 0;
 
   const getDensityColor = (val: number) => {
     if (val < 20) return 'bg-blue-50 dark:bg-slate-900 text-slate-400';
@@ -57,10 +48,10 @@ export default function PeakHeatmap() {
             Weekly Peak Hour Traffic Heatmap
           </h3>
           <p className="text-[10px] text-text-secondary dark:text-gray-500 mt-0.5">
-            Color intensity maps to average occupancy density.
+            Color intensity maps to average entry volume as % of capacity (last 28 days).
           </p>
         </div>
-        
+
         {/* Heatmap Legend */}
         <div className="flex items-center space-x-1.5 text-[9px] font-bold text-text-secondary dark:text-gray-400 uppercase">
           <span>Low</span>
@@ -86,7 +77,7 @@ export default function PeakHeatmap() {
 
           {/* Days Grid Rows */}
           <div className="space-y-1.5">
-            {days.map((day, dIdx) => (
+            {days.map((day) => (
               <div key={day} className="flex items-center">
                 {/* Day Y-Header */}
                 <div className="w-10 text-xs font-bold text-text-secondary dark:text-gray-400">
@@ -96,7 +87,7 @@ export default function PeakHeatmap() {
                 {/* Hour cells */}
                 <div className="flex-1 flex gap-1.5">
                   {hours.map((hr) => {
-                    const val = getCellOccupancy(dIdx, hr);
+                    const val = getCellValue(day, hr);
                     const colorClass = getDensityColor(val);
 
                     return (
@@ -120,7 +111,7 @@ export default function PeakHeatmap() {
       {/* Floating tooltip */}
       {hoveredCell && (
         <div className="mt-4 p-3 rounded-2xl bg-slate-900 text-white text-xs shadow-lg max-w-xs font-semibold dark:bg-black border border-gray-800 transition-all">
-          📊 <span className="font-bold text-blue-400">{hoveredCell.day}s at {String(hoveredCell.hour).padStart(2, '0')}:00</span> · Avg Occupancy: <span className="font-mono font-bold text-yellow-400">{hoveredCell.value}%</span>
+          📊 <span className="font-bold text-blue-400">{hoveredCell.day}s at {String(hoveredCell.hour).padStart(2, '0')}:00</span> · Avg Entry Volume: <span className="font-mono font-bold text-yellow-400">{hoveredCell.value}% of capacity</span>
         </div>
       )}
     </div>

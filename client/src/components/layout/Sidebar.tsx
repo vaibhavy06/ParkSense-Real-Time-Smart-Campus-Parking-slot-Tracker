@@ -55,13 +55,14 @@ export default function Sidebar() {
     >
       {/* Brand Header */}
       <div className="h-20 flex items-center px-4 border-b border-glass-border relative overflow-hidden">
-        <Link href="/map" className="flex items-center space-x-3.5 z-10">
-          <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center text-white font-black text-lg shadow-[0_0_15px_var(--accent-glow)] select-none">
-            P
-          </div>
-          {isExpanded && (
-            <span className="font-display font-black text-base tracking-tight text-text-primary">
-              Park<span className="text-accent">Sense</span>
+        <Link href="/map" className="flex items-center space-x-2 z-10">
+          {isExpanded ? (
+            <span className="font-display font-black lowercase tracking-tight text-lg text-text-primary">
+              park<span className="text-accent">sense</span>
+            </span>
+          ) : (
+            <span className="font-display font-black lowercase tracking-tight text-lg text-text-primary">
+              p
             </span>
           )}
         </Link>

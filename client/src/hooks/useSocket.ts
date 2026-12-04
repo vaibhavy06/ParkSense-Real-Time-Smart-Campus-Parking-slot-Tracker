@@ -9,7 +9,12 @@ export const useSocket = () => {
   const socketRef = useRef<Socket | null>(null);
   const updateSlotStatus = useSlotStore((state) => state.updateSlotStatus);
   const updateZoneStats = useSlotStore((state) => state.updateZoneStats);
-  const { activeReservation, clearReservation } = useReservationStore();
+  const activeReservation = useReservationStore((state) => state.activeReservation);
+  const clearReservation = useReservationStore((state) => state.clearReservation);
+  // Keep latest reservation in a ref so socket handlers never go stale
+  // without forcing a reconnect on every reservation change.
+  const reservationRef = useRef(activeReservation);
+  reservationRef.current = activeReservation;
 
   useEffect(() => {
     // Initialize Socket.io-client
@@ -45,14 +50,15 @@ export const useSocket = () => {
     // Handle active reservation expiration alert
     socket.on('reservation:expired', (data: { reservationId: string; slotId: string }) => {
       console.log('[Socket] Received reservation:expired:', data);
-      if (activeReservation && activeReservation.id === data.reservationId) {
+      const current = reservationRef.current;
+      if (current && current.id === data.reservationId) {
         clearReservation();
-        
+
         // Push notification toast
         if (typeof window !== 'undefined' && 'Notification' in window) {
           if (Notification.permission === 'granted') {
             new Notification('ParkSense Booking Expired', {
-              body: `Your 15-minute hold on slot ${activeReservation.slot.slotCode} has expired.`,
+              body: `Your 15-minute hold on slot ${current.slot.slotCode} has expired.`,
             });
           }
         }
@@ -74,7 +80,7 @@ export const useSocket = () => {
         socket.disconnect();
       }
     };
-  }, [updateSlotStatus, updateZoneStats, activeReservation, clearReservation]);
+  }, [updateSlotStatus, updateZoneStats, clearReservation]);
 
   return socketRef.current;
 };
