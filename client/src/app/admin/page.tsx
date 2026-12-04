@@ -6,6 +6,7 @@ import { useSlots } from '../../hooks/useSlots';
 import { useAuth } from '../../hooks/useAuth';
 import { apiFetch } from '../../utils/api';
 import LiveFeed, { AdminLogItem } from '../../components/admin/LiveFeed';
+import AnalyticsPanel from '../../components/admin/AnalyticsPanel';
 import Sidebar from '../../components/layout/Sidebar';
 import TopBar from '../../components/layout/TopBar';
 import StatCard from '../../components/ui/StatCard';
@@ -22,6 +23,7 @@ export default function AdminOverviewPage() {
   const [simulationEnabled, setSimulationEnabled] = useState(true);
   const [liveLogs, setLiveLogs] = useState<AdminLogItem[]>([]);
   const [isUpdatingSim, setIsUpdatingSim] = useState(false);
+  const [todayEntries, setTodayEntries] = useState<number | null>(null);
 
   // Authenticate admin role
   useEffect(() => {
@@ -51,6 +53,10 @@ export default function AdminOverviewPage() {
           user: log.user,
         }));
         setLiveLogs(mappedLogs);
+
+        // Real dashboard summary (today's gate transits etc.)
+        const summary = await apiFetch('/dashboard/summary');
+        setTodayEntries(summary.todayEntries);
       } catch (err) {}
     };
 
@@ -75,6 +81,63 @@ export default function AdminOverviewPage() {
       alert('Failed to update simulator state.');
     } finally {
       setIsUpdatingSim(false);
+    }
+  };
+
+  const downloadFile = (filename: string, content: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCsv = () => {
+    const header = 'id,slotCode,vehicleNo,action,timestamp,user\n';
+    const rows = liveLogs
+      .map((l) =>
+        [l.id, l.slotCode, l.vehicleNo || '', l.action, l.timestamp, l.user?.name || '']
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(',')
+      )
+      .join('\n');
+    downloadFile('parksense-logs.csv', header + rows, 'text/csv');
+  };
+
+  const handleExportJson = () => {
+    downloadFile('parksense-logs.json', JSON.stringify(liveLogs, null, 2), 'application/json');
+  };
+
+  const handleZoneConfig = async (zone: any) => {
+    const input = window.prompt(
+      `Update capacity for "${zone.name}".\nCurrent capacity: ${zone.totalSlots}\nEnter new totalSlots (blank to keep):`,
+      String(zone.totalSlots)
+    );
+    if (input === null) return;
+
+    const rolesInput = window.prompt(
+      `Allowed roles for "${zone.name}" (comma-separated).\nCurrent: ${zone.allowedRoles.join(', ')}`,
+      zone.allowedRoles.join(', ')
+    );
+    if (rolesInput === null) return;
+
+    const body: any = {};
+    const parsed = parseInt(input, 10);
+    if (!isNaN(parsed) && parsed !== zone.totalSlots) body.totalSlots = parsed;
+    const roles = rolesInput.split(',').map((r: string) => r.trim().toUpperCase()).filter(Boolean);
+    if (roles.length > 0 && roles.join(',') !== zone.allowedRoles.join(',')) {
+      body.allowedRoles = roles.join(',');
+    }
+
+    if (Object.keys(body).length === 0) return;
+
+    try {
+      await apiFetch(`/zones/${zone.id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      refetchSlots();
+    } catch (err: any) {
+      alert(err.message || 'Failed to update zone configuration.');
     }
   };
 
@@ -137,10 +200,10 @@ export default function AdminOverviewPage() {
             />
             <StatCard
               title="Gate Transits (Today)"
-              value="₹3,680"
+              value={todayEntries === null ? '—' : todayEntries}
               glowColor="occupied"
-              trend={{ value: '+12% weekly', isPositive: true }}
-              subtext="AKTU Student/Staff records"
+              trend={{ value: 'Real ENTRY logs', isPositive: true }}
+              subtext="Vehicles logged today"
             />
           </div>
 
@@ -174,8 +237,30 @@ export default function AdminOverviewPage() {
             </button>
           </div>
 
+          <div className="flex items-center justify-between mt-8 mb-4">
+            <h2 className="text-xl font-black font-display text-text-primary uppercase tracking-wider">
+              System Analytics & Reporting
+            </h2>
+            <div className="flex space-x-3">
+              <button
+                onClick={handleExportCsv}
+                className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-text-secondary hover:text-accent border border-glass-border rounded-xl hover:border-accent/50 bg-bg-surface transition-all"
+              >
+                Export CSV
+              </button>
+              <button
+                onClick={handleExportJson}
+                className="px-4 py-2 text-[10px] font-black uppercase tracking-widest text-text-secondary hover:text-accent border border-glass-border rounded-xl hover:border-accent/50 bg-bg-surface transition-all"
+              >
+                Export JSON
+              </button>
+            </div>
+          </div>
+          
+          <AnalyticsPanel />
+
           {/* Configuration Tables and Audit Logs */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
             
             {/* Zone Configurations */}
             <div className="lg:col-span-2 p-6 rounded-3xl border border-glass-border bg-bg-surface/60 backdrop-blur-md shadow-2xl flex flex-col justify-between">
@@ -197,7 +282,7 @@ export default function AdminOverviewPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-glass-border/20 text-xs">
-                      {zones.map((zone) => (
+                      {zones.map((zone: any) => (
                         <tr key={zone.id} className="hover:bg-bg-base/20 transition-colors">
                           <td className="py-4 px-2 font-black text-text-primary">
                             {zone.name}
@@ -210,7 +295,7 @@ export default function AdminOverviewPage() {
                           </td>
                           <td className="py-4 px-2">
                             <div className="flex gap-1.5">
-                              {zone.allowedRoles.map((role) => (
+                              {zone.allowedRoles.map((role: any) => (
                                 <span
                                   key={role}
                                   className="px-2 py-0.5 rounded text-[8px] bg-bg-base/80 text-text-secondary border border-glass-border uppercase font-black tracking-widest"
@@ -224,7 +309,7 @@ export default function AdminOverviewPage() {
                             <button
                               type="button"
                               className="px-3.5 py-1.5 rounded-xl border border-glass-border hover:border-glass-border-hover bg-bg-base/30 text-text-secondary hover:text-text-primary text-[10px] font-black uppercase tracking-wider transition-colors"
-                              onClick={() => alert(`Zone Configuration override active: ${zone.totalSlots} spaces.`)}
+                              onClick={() => handleZoneConfig(zone)}
                             >
                               Config
                             </button>

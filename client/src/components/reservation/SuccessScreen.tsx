@@ -6,6 +6,7 @@ import { ReservationData } from '../../store/reservationStore';
 import { useAuthStore } from '../../store/authStore';
 import CountdownTimer from '../ui/CountdownTimer';
 import ParkingSuccessCar from '../vehicles/ParkingSuccessCar';
+import { QRCodeSVG } from 'qrcode.react';
 import { Sparkles, CalendarCheck, CornerDownRight, Printer } from 'lucide-react';
 
 interface SuccessScreenProps {
@@ -79,50 +80,22 @@ export default function SuccessScreen({ reservation }: SuccessScreenProps) {
             />
           </div>
 
-          {/* Premium Vector SVG QR Code */}
+          {/* Scannable QR Code — encodes the reservation ticket ID verified by the guard gate */}
           <div className="flex flex-col items-center space-y-2">
-            <div className="p-3.5 bg-[#F0F2FF] border border-glass-border rounded-2xl shadow-inner print:border-gray-400 print:bg-white">
-              <svg
-                width="130"
-                height="130"
-                viewBox="0 0 29 29"
-                className="text-bg-base print:text-black"
-                fill="currentColor"
-              >
-                {/* Visual Mock QR Matrix */}
-                <rect x="0" y="0" width="7" height="7" />
-                <rect x="1" y="1" width="5" height="5" fill="#FFFFFF" />
-                <rect x="2" y="2" width="3" height="3" />
-                
-                <rect x="22" y="0" width="7" height="7" />
-                <rect x="23" y="1" width="5" height="5" fill="#FFFFFF" />
-                <rect x="24" y="2" width="3" height="3" />
-                
-                <rect x="0" y="22" width="7" height="7" />
-                <rect x="1" y="22" width="5" height="5" fill="#FFFFFF" />
-                <rect x="2" y="22" width="3" height="3" />
-                
-                <rect x="9" y="1" width="2" height="2" />
-                <rect x="12" y="0" width="3" height="1" />
-                <rect x="16" y="2" width="2" height="4" />
-                <rect x="10" y="5" width="4" height="2" />
-                
-                <rect x="22" y="9" width="3" height="3" />
-                <rect x="25" y="12" width="4" height="2" />
-                <rect x="20" y="15" width="2" height="4" />
-                <rect x="26" y="16" width="3" height="1" />
-
-                <rect x="9" y="22" width="3" height="2" />
-                <rect x="14" y="24" width="4" height="3" />
-                <rect x="19" y="22" width="2" height="5" />
-                
-                <rect x="10" y="10" width="9" height="9" />
-                <rect x="12" y="12" width="5" height="5" fill="#FFFFFF" />
-                <rect x="14" y="14" width="1" height="1" />
-              </svg>
+            <div className="p-4 bg-white border border-glass-border rounded-2xl shadow-inner print:border-gray-400">
+              <QRCodeSVG
+                value={reservation.id}
+                size={180}
+                level="M"
+                bgColor="#FFFFFF"
+                fgColor="#0B0F19"
+              />
             </div>
             <span className="text-[9px] font-mono font-black text-text-secondary uppercase tracking-widest print:text-gray-600">
-              Scan barcode at guard gate
+              Scan at guard gate
+            </span>
+            <span className="text-[10px] font-mono font-bold text-accent tracking-wider print:text-black">
+              TICKET: {reservation.id.substring(0, 13).toUpperCase()}
             </span>
           </div>
         </div>

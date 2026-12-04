@@ -1,7 +1,12 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+
+// Demo device key — must match IOT_MASTER_KEY in .env for the simulator
+const DEMO_IOT_KEY = process.env.IOT_MASTER_KEY || 'parksense-demo-iot-key';
+const hashKey = (key: string) => crypto.createHash('sha256').update(key).digest('hex');
 
 async function main() {
   console.log('Seeding ParkSense database (SQLite)...');
@@ -222,39 +227,105 @@ async function main() {
 
   console.log('Active reservations created.');
 
-  // 5. Create 50 Entry/Exit logs
-  const actions = ['ENTRY', 'EXIT'];
-  const vehicleList = ['UP32AB1234', 'UP16CD5678', 'UP32CS9999', 'DL3CFF8888', 'HR26XY5555', 'UP80AL0001', 'MH02BE9911'];
-  
-  console.log('Generating 50 entry/exit logs for the last 7 days...');
-  
-  for (let i = 0; i < 50; i++) {
-    const daysAgo = Math.random() * 7;
-    const timestamp = new Date();
-    timestamp.setMilliseconds(timestamp.getMilliseconds() - daysAgo * 24 * 60 * 60 * 1000);
+  // 4b. Register IoT sensor devices (demo key = IOT_MASTER_KEY)
+  const deviceSpecs = [
+    { deviceId: 'ESP32-A01', name: 'Gate A Ultrasonic Node', slotCode: 'A-05' },
+    { deviceId: 'ESP32-B07', name: 'Academic Block Node', slotCode: 'B-07' },
+    { deviceId: 'ESP32-C03', name: 'Hostel Block Node', slotCode: 'C-03' },
+    { deviceId: 'ESP32-F02', name: 'Faculty Block Node', slotCode: 'F-02' },
+  ];
 
-    const randomSlot = slots[Math.floor(Math.random() * slots.length)];
-    const action = actions[Math.floor(Math.random() * actions.length)];
-    const vehicleNo = vehicleList[Math.floor(Math.random() * vehicleList.length)];
-    
-    const userChoice = Math.random();
-    let userId: string | null = null;
-    if (userChoice < 0.3) userId = student1.id;
-    else if (userChoice < 0.6) userId = student2.id;
-    else if (userChoice < 0.8) userId = faculty.id;
-
-    await prisma.entryLog.create({
-      data: {
-        slotId: randomSlot.id,
-        userId,
-        vehicleNo,
-        action,
-        timestamp,
+  for (const spec of deviceSpecs) {
+    const slot = slots.find((s) => s.slotCode === spec.slotCode);
+    await prisma.sensorDevice.upsert({
+      where: { deviceId: spec.deviceId },
+      update: { name: spec.name, slotId: slot?.id || null, apiKeyHash: hashKey(DEMO_IOT_KEY) },
+      create: {
+        deviceId: spec.deviceId,
+        name: spec.name,
+        slotId: slot?.id || null,
+        apiKeyHash: hashKey(DEMO_IOT_KEY),
+        firmware: 'parksense-fw-1.0.0',
+        lastHeartbeat: new Date(),
+        isOnline: true,
       },
     });
   }
+  console.log('Sensor devices registered.');
 
-  console.log('Logs seeded successfully.');
+  // 5. Create realistic 30-day entry/exit history for analytics
+  const vehicleList = ['UP32AB1234', 'UP16CD5678', 'UP32CS9999', 'DL3CFF8888', 'HR26XY5555', 'UP80AL0001', 'MH02BE9911'];
+  const seededUsers = [student1, student2, faculty];
+
+  console.log('Generating 30 days of realistic entry/exit logs...');
+
+  const logRows: {
+    slotId: string;
+    userId: string | null;
+    vehicleNo: string;
+    action: string;
+    timestamp: Date;
+  }[] = [];
+
+  const occupiedSlotIds = slots.filter((s) => s.status === 'OCCUPIED').map((s) => s.id);
+  const availableSlotIds = slots.filter((s) => s.status === 'AVAILABLE').map((s) => s.id);
+
+  for (let day = 29; day >= 0; day--) {
+    const date = new Date();
+    date.setDate(date.getDate() - day);
+    const dayOfWeek = date.getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+    // Campus traffic profile: heavy 8-10am and 2-5pm, moderate midday, light nights
+    const hourlyWeight = (hour: number) => {
+      if (isWeekend) {
+        if (hour >= 10 && hour <= 16) return 0.5;
+        if (hour >= 18 && hour <= 21) return 0.3;
+        return 0.05;
+      }
+      if (hour >= 8 && hour <= 10) return 1.0;   // morning arrival rush
+      if (hour >= 11 && hour <= 13) return 0.45; // midday
+      if (hour >= 14 && hour <= 17) return 0.85; // afternoon classes
+      if (hour >= 18 && hour <= 20) return 0.4;  // evening departures
+      return 0.05;
+    };
+
+    const dayEvents = isWeekend ? 14 : 34; // events per day
+
+    for (let e = 0; e < dayEvents; e++) {
+      // pick an hour weighted by traffic profile
+      const weights = Array.from({ length: 24 }, (_, h) => hourlyWeight(h));
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * totalWeight;
+      let hour = 0;
+      for (let h = 0; h < 24; h++) {
+        r -= weights[h];
+        if (r <= 0) { hour = h; break; }
+      }
+
+      const slotPool = Math.random() < 0.55 && occupiedSlotIds.length ? occupiedSlotIds : availableSlotIds;
+      const slotId = slotPool[Math.floor(Math.random() * slotPool.length)];
+      const action = Math.random() < 0.52 ? 'ENTRY' : 'EXIT';
+      const ts = new Date(date);
+      ts.setHours(hour, Math.floor(Math.random() * 60), Math.floor(Math.random() * 60), 0);
+
+      logRows.push({
+        slotId,
+        userId: Math.random() < 0.6 ? seededUsers[Math.floor(Math.random() * seededUsers.length)].id : null,
+        vehicleNo: vehicleList[Math.floor(Math.random() * vehicleList.length)],
+        action,
+        timestamp: ts,
+      });
+    }
+  }
+
+  // createMany in chunks for speed
+  const CHUNK = 500;
+  for (let i = 0; i < logRows.length; i += CHUNK) {
+    await prisma.entryLog.createMany({ data: logRows.slice(i, i + CHUNK) });
+  }
+
+  console.log(`Logs seeded successfully: ${logRows.length} records over 30 days.`);
   console.log('Database Seeding Completed!');
 }
 

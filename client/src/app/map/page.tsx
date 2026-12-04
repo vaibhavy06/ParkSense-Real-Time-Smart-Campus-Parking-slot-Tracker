@@ -16,6 +16,7 @@ import MyReservationCard from '../../components/panels/MyReservationCard';
 import { SlotData } from '../../store/slotStore';
 import { useRouter } from 'next/navigation';
 import { Database, CheckCircle2, AlertOctagon, Clock, BellRing, Sparkles } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function LiveMapPage() {
   const router = useRouter();
@@ -30,7 +31,6 @@ export default function LiveMapPage() {
   const [selectedZone, setSelectedZone] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [highlightedSlotId, setHighlightedSlotId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Already authenticated guard
   useEffect(() => {
@@ -56,17 +56,17 @@ export default function LiveMapPage() {
 
     // Filter available, active slots
     const availableSlots = slots.filter(
-      (slot) => slot.status === 'AVAILABLE' && !slot.isDisabled
+      (slot: any) => slot.status === 'AVAILABLE' && !slot.isDisabled
     );
 
     if (availableSlots.length === 0) {
-      showToast('⚠️ No available parking slots found on campus right now.');
+      toast.error('No available parking slots found on campus right now.');
       return;
     }
 
     // Filter by role:
     // Students can park in A, B, C. Faculty can park only in Faculty Zone (Zone D)
-    const roleFilteredSlots = availableSlots.filter((slot) => {
+    const roleFilteredSlots = availableSlots.filter((slot: any) => {
       const isFacultyZone = slot.zone.name.toLowerCase().includes('faculty');
       if (user.role === 'STUDENT') return !isFacultyZone;
       if (user.role === 'FACULTY') return isFacultyZone;
@@ -74,7 +74,7 @@ export default function LiveMapPage() {
     });
 
     if (roleFilteredSlots.length === 0) {
-      showToast('⚠️ No available spots matching your user role permissions.');
+      toast.error('No available spots matching your user role permissions.');
       return;
     }
 
@@ -83,7 +83,7 @@ export default function LiveMapPage() {
     let nearestSlot: SlotData | null = null;
     let minDistance = Infinity;
 
-    roleFilteredSlots.forEach((slot) => {
+    roleFilteredSlots.forEach((slot: any) => {
       const dx = slot.x - 15;
       const dy = slot.y - 450;
       const distance = dx * dx + dy * dy; // Euclidean distance squared (fast check)
@@ -102,9 +102,9 @@ export default function LiveMapPage() {
       showToast(`⚡ Spot ${slot.slotCode} in ${zoneName} is closest to Gate! Highlighting...`);
 
       // Clear highlight after 6s
-      setTimeout(() => {
-        setHighlightedSlotId(null);
-      }, 6000);
+      toast.success(`Nearest spot found: ${slot.slotCode}`);
+
+      setTimeout(() => setHighlightedSlotId(null), 5000);
     }
   };
 
@@ -113,11 +113,6 @@ export default function LiveMapPage() {
     
     // Redirect to confirmation screen inside /reserve wizard directly
     router.push(`/reserve?slotId=${slot.id}`);
-  };
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 5000);
   };
 
   if (isLoading || !user) {
@@ -133,9 +128,9 @@ export default function LiveMapPage() {
 
   // Stats aggregation
   const totalSlotsCount = slots.length;
-  const availableSlotsCount = slots.filter((s) => s.status === 'AVAILABLE' && !s.isDisabled).length;
-  const occupiedSlotsCount = slots.filter((s) => s.status === 'OCCUPIED').length;
-  const reservedSlotsCount = slots.filter((s) => s.status === 'RESERVED').length;
+  const availableSlotsCount = slots.filter((s: any) => s.status === 'AVAILABLE' && !s.isDisabled).length;
+  const occupiedSlotsCount = slots.filter((s: any) => s.status === 'OCCUPIED').length;
+  const reservedSlotsCount = slots.filter((s: any) => s.status === 'RESERVED').length;
 
   return (
     <div className="min-h-screen bg-bg-base flex transition-colors duration-300">
@@ -225,17 +220,6 @@ export default function LiveMapPage() {
           </div>
         </main>
       </div>
-
-      {/* Floating Notification Alerts */}
-      {toastMessage && (
-        <div className="fixed bottom-6 left-6 z-50 p-4 rounded-2xl border border-glass-border bg-bg-surface/90 backdrop-blur-xl text-text-primary text-xs font-black tracking-wide shadow-2xl flex items-center space-x-2 animate-bounce">
-          <BellRing className="w-4 h-4 text-accent animate-pulse" />
-          <span>{toastMessage}</span>
-          <button onClick={() => setToastMessage(null)} className="text-[10px] text-text-secondary ml-2 hover:text-text-primary">
-            ✕
-          </button>
-        </div>
-      )}
     </div>
   );
 }

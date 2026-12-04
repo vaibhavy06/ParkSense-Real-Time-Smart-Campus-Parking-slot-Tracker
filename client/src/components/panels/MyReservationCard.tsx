@@ -3,6 +3,7 @@
 import React from 'react';
 import { useReservation } from '../../hooks/useReservation';
 import CountdownTimer from '../ui/CountdownTimer';
+import { QRCodeSVG } from 'qrcode.react';
 import { AlertCircle, CalendarRange, Trash2 } from 'lucide-react';
 
 export default function MyReservationCard() {
@@ -51,6 +52,22 @@ export default function MyReservationCard() {
       </div>
 
       <hr className="border-glass-border my-4" />
+
+      {/* Scannable gate pass — stays visible for the whole hold */}
+      <div className="flex flex-col items-center space-y-2 mb-4">
+        <div className="p-3 bg-white rounded-2xl border border-glass-border shadow-inner">
+          <QRCodeSVG
+            value={activeReservation.id}
+            size={140}
+            level="M"
+            bgColor="#FFFFFF"
+            fgColor="#0B0F19"
+          />
+        </div>
+        <span className="text-[9px] font-mono font-black text-text-secondary uppercase tracking-widest">
+          Scan at guard gate • {activeReservation.id.substring(0, 13).toUpperCase()}
+        </span>
+      </div>
 
       <div className="flex flex-col space-y-4">
         <div className="flex items-start space-x-2 text-[11px] text-text-secondary leading-relaxed bg-reserved/5 border border-reserved/20 p-3 rounded-xl">

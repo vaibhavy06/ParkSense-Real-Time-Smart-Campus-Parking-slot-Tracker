@@ -6,7 +6,7 @@ import { emitSlotUpdate } from '../services/socket';
 
 export const createReservation = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { slotId } = req.body;
+    const { slotId, vehicleNo } = req.body;
     const user = req.user;
 
     if (!user) {
@@ -64,6 +64,13 @@ export const createReservation = async (req: AuthenticatedRequest, res: Response
     // Double check: is user's role allowed in this zone?
     if (!zone.allowedRoles.split(',').includes(user.role)) {
       return res.status(403).json({ error: 'Your role is not allowed in this zone.' });
+    }
+
+    if (vehicleNo) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { vehicleNo },
+      });
     }
 
     // 4. Create reservation with 15 minutes hold
@@ -235,5 +242,49 @@ export const getMyReservation = async (req: AuthenticatedRequest, res: Response)
   } catch (error: any) {
     console.error('getMyReservation error:', error);
     return res.status(500).json({ error: 'Internal server error while fetching reservation.' });
+  }
+};
+
+export const getActiveReservations = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const reservations = await prisma.reservation.findMany({
+      where: {
+        status: 'ACTIVE',
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      include: {
+        slot: {
+          include: { zone: true },
+        },
+        user: {
+          select: {
+            name: true,
+            email: true,
+            vehicleNo: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    const formattedReservations = reservations.map((resv) => ({
+      ...resv,
+      slot: {
+        ...resv.slot,
+        zone: {
+          ...resv.slot.zone,
+          allowedRoles: resv.slot.zone.allowedRoles.split(','),
+        },
+      },
+    }));
+
+    return res.json(formattedReservations);
+  } catch (error: any) {
+    console.error('getActiveReservations error:', error);
+    return res.status(500).json({ error: 'Internal server error while fetching active reservations.' });
   }
 };

@@ -22,10 +22,10 @@ export const useReservation = () => {
 
   // Create booking hold mutation
   const reserveMutation = useMutation({
-    mutationFn: (slotId: string) =>
+    mutationFn: ({ slotId, vehicleNo }: { slotId: string; vehicleNo: string }) =>
       apiFetch('/reservations', {
         method: 'POST',
-        body: JSON.stringify({ slotId }),
+        body: JSON.stringify({ slotId, vehicleNo }),
       }),
     onSuccess: (data) => {
       setActiveReservation(data.reservation);

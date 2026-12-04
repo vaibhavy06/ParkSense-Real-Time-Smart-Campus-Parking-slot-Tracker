@@ -1,6 +1,6 @@
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = "file:./dev.db"
 }
 
 generator client {
@@ -11,6 +11,7 @@ model User {
   id           String        @id @default(cuid())
   name         String
   email        String        @unique
+  phone        String?       @unique
   password     String
   role         String        @default("STUDENT") // STUDENT, FACULTY, GUARD, ADMIN
   vehicleNo    String?
@@ -36,8 +37,10 @@ model Slot {
   x            Float         // SVG map coordinate
   y            Float         // SVG map coordinate
   isDisabled   Boolean       @default(false)
+  updatedAt    DateTime      @default(now()) @updatedAt
   reservations Reservation[]
   logs         EntryLog[]
+  sensors      SensorDevice[]
 }
 
 model Reservation {
@@ -60,4 +63,26 @@ model EntryLog {
   vehicleNo String?
   action    String    // ENTRY or EXIT
   timestamp DateTime  @default(now())
+}
+
+model SensorDevice {
+  id            String    @id @default(cuid())
+  deviceId      String    @unique  // e.g. "ESP32-A01"
+  name          String
+  slotId        String?
+  slot          Slot?     @relation(fields: [slotId], references: [id])
+  apiKeyHash    String    // SHA-256 of the device API key
+  firmware      String?
+  lastHeartbeat DateTime?
+  lastSeenAt    DateTime?
+  isOnline      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }

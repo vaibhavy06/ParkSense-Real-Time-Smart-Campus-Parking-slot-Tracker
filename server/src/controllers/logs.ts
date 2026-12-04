@@ -114,6 +114,12 @@ export const createEntryLog = async (req: AuthenticatedRequest, res: Response) =
         data: { status: 'AVAILABLE' },
       });
 
+      // Release any active reservation hold on this slot — the vehicle has left
+      await prisma.reservation.updateMany({
+        where: { slotId, status: 'ACTIVE', expiresAt: { gt: new Date() } },
+        data: { status: 'EXPIRED' },
+      });
+
       // Create Exit Log
       const log = await prisma.entryLog.create({
         data: {
@@ -228,5 +234,116 @@ export const getLogsBySlot = async (req: AuthenticatedRequest, res: Response) =>
   } catch (error: any) {
     console.error('getLogsBySlot error:', error);
     return res.status(500).json({ error: 'Internal server error while fetching slot logs.' });
+  }
+};
+
+export const verifyQrCode = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { ticketId } = req.body;
+    const guardUser = req.user;
+
+    if (!guardUser) {
+      return res.status(401).json({ error: 'Not authenticated.' });
+    }
+
+    if (!ticketId) {
+      return res.status(400).json({ error: 'Ticket ID is required.' });
+    }
+
+    // 1. Find reservation by ID
+    const reservation = await prisma.reservation.findUnique({
+      where: { id: ticketId },
+      include: {
+        slot: {
+          include: { zone: true },
+        },
+        user: true,
+      },
+    });
+
+    if (!reservation) {
+      return res.status(404).json({ error: 'Ticket not found or invalid.' });
+    }
+
+    // 2. Validate Reservation status
+    if (reservation.status !== 'ACTIVE') {
+      return res.status(400).json({ 
+        error: `This ticket has already been ${reservation.status.toLowerCase()} and is no longer valid.` 
+      });
+    }
+
+    // 3. Validate expiration time
+    if (new Date() > new Date(reservation.expiresAt)) {
+      // Release the slot hold inside a transaction so the slot does not stay RESERVED forever
+      await prisma.$transaction(async (tx) => {
+        await tx.reservation.update({
+          where: { id: ticketId },
+          data: { status: 'EXPIRED' },
+        });
+        if (reservation.slot.status === 'RESERVED') {
+          await tx.slot.update({
+            where: { id: reservation.slotId },
+            data: { status: 'AVAILABLE' },
+          });
+        }
+      });
+      await invalidateCache('parksense:slots');
+      await invalidateCache('parksense:zones');
+      await emitSlotUpdate(reservation.slotId, 'AVAILABLE');
+      return res.status(400).json({ error: 'This booking hold has expired (15-minute limit exceeded).' });
+    }
+
+    const { slotId, userId, user } = reservation;
+
+    // 4. Update reservation status to FULFILLED
+    await prisma.reservation.update({
+      where: { id: ticketId },
+      data: { status: 'FULFILLED' },
+    });
+
+    // 5. Update slot status to OCCUPIED
+    await prisma.slot.update({
+      where: { id: slotId },
+      data: { status: 'OCCUPIED' },
+    });
+
+    // 6. Create Entry Log
+    const log = await prisma.entryLog.create({
+      data: {
+        slotId,
+        userId,
+        vehicleNo: user.vehicleNo || 'UNREGISTERED',
+        action: 'ENTRY',
+      },
+      include: {
+        slot: true,
+        user: {
+          select: { name: true, email: true },
+        },
+      },
+    });
+
+    // Invalidate caches
+    await invalidateCache('parksense:slots');
+    await invalidateCache('parksense:zones');
+
+    // Emit Socket update
+    await emitSlotUpdate(slotId, 'OCCUPIED');
+
+    return res.status(200).json({
+      message: 'Access Granted. Ticket verified successfully!',
+      log: {
+        id: log.id,
+        slotCode: log.slot.slotCode,
+        vehicleNo: log.vehicleNo,
+        action: 'ENTRY',
+        timestamp: log.timestamp,
+        userName: user.name,
+      }
+    });
+
+  } catch (error: any) {
+    console.error('verifyQrCode error:', error);
+    return res.status(500).json({ error: 'Internal server error during QR ticket verification.' });
   }
 };

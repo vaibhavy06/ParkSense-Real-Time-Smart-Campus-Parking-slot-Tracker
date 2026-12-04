@@ -19,21 +19,29 @@ interface AuthState {
   clearAuth: () => void;
 }
 
+const LOGGED_OUT = { user: null, token: null, isAuthenticated: false } as const;
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      user: null,
-      token: null,
-      isAuthenticated: false,
+      ...LOGGED_OUT,
       setAuth: (user, token) => set({ user, token, isAuthenticated: true }),
       updateUser: (updatedFields) =>
         set((state) => ({
           user: state.user ? { ...state.user, ...updatedFields } : null,
         })),
-      clearAuth: () => set({ user: null, token: null, isAuthenticated: false }),
+      clearAuth: () => set({ ...LOGGED_OUT }),
     }),
     {
-      name: 'parksense-auth', // localStorage key
+      name: 'parksense-auth',
+      version: 1,
+      // v0 stored a fake authenticated admin session — purge it on upgrade
+      migrate: (persisted: any) => {
+        if (persisted && persisted.token === 'mock_jwt_token_parksense_demo') {
+          return { ...LOGGED_OUT } as any;
+        }
+        return persisted;
+      },
     }
   )
 );

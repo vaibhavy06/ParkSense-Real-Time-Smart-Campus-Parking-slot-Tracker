@@ -14,44 +14,26 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-export const authenticateToken = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  let token = req.cookies?.token;
-  
+export const authenticateToken = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const token = req.cookies?.token || req.headers.authorization?.split(' ')[1];
   if (!token) {
-    const authHeader = req.headers['authorization'];
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split(' ')[1];
-    }
-  }
-
-  if (!token) {
-    return res.status(401).json({ error: 'Access denied. No token provided.' });
+    return res.status(401).json({ error: 'Unauthorized: No token provided' });
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as {
-      id: string;
-      email: string;
-      role: Role;
-      name: string;
-    };
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
     req.user = decoded;
-    next();
-  } catch (err) {
-    return res.status(403).json({ error: 'Invalid or expired token.' });
+    return next();
+  } catch (error) {
+    return res.status(401).json({ error: 'Unauthorized: Invalid token' });
   }
 };
 
 export const requireRole = (allowedRoles: Role[]) => {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Unauthorized.' });
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Forbidden: Insufficient role permissions' });
     }
-
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({ error: `Forbidden. Requires one of roles: ${allowedRoles.join(', ')}` });
-    }
-
-    next();
+    return next();
   };
 };
