@@ -55,9 +55,11 @@ const apiLimiter = rateLimit({
 });
 
 // Enable CORS with credentials support (necessary for httpOnly cookies)
+import { isAllowedOrigin } from './utils/corsOrigin';
+
 app.use(
   cors({
-    origin: ['http://localhost:3000', 'http://127.0.0.1:3000', 'https://client-livid-chi-74.vercel.app'],
+    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],

@@ -1,13 +1,15 @@
 import { Server as SocketIOServer } from 'socket.io';
 import { Server as HTTPServer } from 'http';
 import prisma from './db';
+import { isAllowedOrigin } from '../utils/corsOrigin';
 
 let io: SocketIOServer | null = null;
 
 export const initSocket = (httpServer: HTTPServer): SocketIOServer => {
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: '*', // In production, restrict this to allowed origins
+      origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
+      credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     },
   });
