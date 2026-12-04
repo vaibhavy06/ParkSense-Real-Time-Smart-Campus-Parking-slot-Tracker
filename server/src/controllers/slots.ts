@@ -2,9 +2,11 @@ import { Request, Response } from 'express';
 import prisma from '../services/db';
 import { getCache, setCache, invalidateCache } from '../services/redis';
 import { emitSlotUpdate } from '../services/socket';
+import { expireOverdueReservations } from '../utils/expire';
 
 export const getSlots = async (req: Request, res: Response) => {
   try {
+    await expireOverdueReservations();
     const cacheKey = 'parksense:slots';
     const cachedSlots = await getCache(cacheKey);
 
