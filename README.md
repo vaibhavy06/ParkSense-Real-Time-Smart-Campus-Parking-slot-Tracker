@@ -127,3 +127,66 @@ ParkSense utilizes a "Deep-Space Dark Glassmorphic" design language. It emphasiz
 - All sensitive API routes are strictly protected by `authenticateToken` middleware.
 - Passwords are salted and hashed using `bcrypt`.
 - Authentication state is persisted securely using `httpOnly`, `SameSite=lax` browser cookies to prevent XSS attacks.
+
+## 🌐 Live Deployment
+
+| Component | URL |
+|---|---|
+| **Frontend (Next.js)** | https://client-rose-xi.vercel.app |
+| **Backend API (Express)** | https://server-six-eta-96.vercel.app |
+| **Database** | Prisma Postgres (Vercel Marketplace, serverless Postgres) |
+
+**Quick access:** click **Try Live Demo** on the landing page for one-click guest access — no credentials needed. Demo accounts are listed below.
+
+## 🏗️ System Architecture
+
+ParkSense is a real-time IoT-enabled campus parking platform built as a TypeScript monorepo.
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        Browser["Web Browser<br/>(Next.js 14 SPA)"]
+        IoT["IoT Sensors<br/>(ESP32 nodes)"]
+    end
+
+    subgraph Vercel["Vercel (Serverless)"]
+        FE["Frontend<br/>client-rose-xi.vercel.app<br/>React 18 + Tailwind + Zustand + React Query"]
+        API["Backend API<br/>server-six-eta-96.vercel.app<br/>Express.js serverless functions"]
+    end
+
+    subgraph Data["Data & Realtime"]
+        PG[("Prisma Postgres<br/>Users · Slots · Zones ·<br/>Reservations · EntryLogs · SensorDevices")]
+    end
+
+    Browser -->|"REST /api/*<br/>JWT Bearer + httpOnly cookie"| API
+    Browser -.->|"Socket.io (local dev only)"| API
+    IoT -->|"POST /api/iot/slot-update<br/>deviceId + apiKey"| API
+    API --> PG
+    API -->|"slot/zone updates"| Browser
+```
+
+### Components
+
+- **Frontend (`client/`)** — Next.js 14 App Router, Tailwind CSS glassmorphic UI, Zustand for client state, TanStack Query for server state, Socket.io client for live pushes (falls back to 30s polling on serverless).
+- **Backend (`server/`)** — Express.js REST API deployed as a single Vercel serverless function (`api/index.ts` → `src/app.ts`). JWT auth (httpOnly cookies + Bearer), bcryptjs password hashing, Zod validation, helmet + rate limiting, role-based access (STUDENT / FACULTY / GUARD / ADMIN).
+- **Database** — PostgreSQL via Prisma ORM (Prisma Postgres on Vercel; SQLite `dev.db` supported locally via the same schema).
+- **IoT Layer** — `SensorDevice` registry + `POST /api/iot/slot-update` telemetry endpoint with per-device API keys, stale-reading guards, and `scripts/iot-simulator.mjs` for development.
+
+### Core Flows
+
+1. **Reservation hold:** user picks zone → slot → confirms vehicle plate → `POST /api/reservations` transactionally marks slot `RESERVED` and creates a 15-minute `Reservation`. Overdue holds are released lazily per-request (`expireOverdueReservations`) since serverless has no cron.
+2. **Gate clearance:** success screen + map card render a real QR (`qrcode.react`) encoding the reservation ID. Guard scans it via the camera scanner (`html5-qrcode`) or types the ID → `POST /api/logs/verify-qr` marks the reservation `FULFILLED`, slot `OCCUPIED`, and writes an `EntryLog`.
+3. **Auth:** email/password, Google sign-in (ID-token verification or simulator behind `ALLOW_GOOGLE_SIMULATOR`), phone OTP, and one-click guest login (`POST /api/auth/guest`).
+4. **Analytics:** 30-day seeded `EntryLog` history powers admin dashboards, peak-hour heatmaps, and zone utilization.
+
+### Deployment Topology
+
+- **Frontend:** Vercel project `client` (Next.js static + serverless rendering).
+- **Backend:** Vercel project `server` (Express app as `api/index.ts` function, `maxDuration: 30s`, catch-all rewrite).
+- **Database:** Prisma Postgres provisioned via Vercel Marketplace; env vars `DATABASE_URL`/`DATABASE_URL_POOLED` injected into the API project.
+- **Env vars:** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` (frontend), `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV`, `ALLOWED_ORIGINS`, `ALLOW_GOOGLE_SIMULATOR`, `IOT_MASTER_KEY` (backend).
+
+### Known Serverless Limitations
+
+- Socket.io WebSockets are unavailable on Vercel — clients fall back to React Query polling (30s).
+- The traffic simulator and cron jobs only run in long-running mode (`npm run dev:server`); production relies on lazy expiry.
