@@ -80,7 +80,7 @@ export default function LandingPage() {
           <a href="#about" className="text-xs font-bold uppercase tracking-widest text-text-secondary hover:text-text-primary transition-colors">About</a>
         </nav>
 
-        <div>
+        <div className="flex items-center space-x-3">
           {isAuthenticated ? (
             <LinkNext
               href={getDashboardRoute()}
@@ -89,24 +89,22 @@ export default function LandingPage() {
               Enter Telemetry
             </LinkNext>
           ) : (
-            <div className="flex items-center space-x-3">
-              <button
-                onClick={handleQuickEnter}
-                className="px-5 py-2.5 rounded-xl bg-accent text-[#F0F2FF] text-xs font-black tracking-widest uppercase shadow-[0_0_15px_rgba(79,142,247,0.2)] hover:bg-opacity-90 hover:shadow-[0_0_25px_var(--accent-glow)] transition-all active:scale-[0.98]"
-              >
-                Try Live Demo
-              </button>
-              <LinkNext href="/login" className="text-xs font-black uppercase tracking-widest text-text-secondary hover:text-text-primary px-3 py-2 transition-colors">
-                Sign In
-              </LinkNext>
-              <LinkNext
-                href="/register"
-                className="px-5 py-2.5 rounded-xl border border-glass-border hover:border-glass-border-hover text-text-secondary hover:text-text-primary text-xs font-black tracking-widest uppercase transition-all"
-              >
-                Register
-              </LinkNext>
-            </div>
+            <button
+              onClick={handleQuickEnter}
+              className="px-5 py-2.5 rounded-xl bg-accent text-[#F0F2FF] text-xs font-black tracking-widest uppercase shadow-[0_0_15px_rgba(79,142,247,0.2)] hover:bg-opacity-90 hover:shadow-[0_0_25px_var(--accent-glow)] transition-all active:scale-[0.98]"
+            >
+              Try Live Demo
+            </button>
           )}
+          <LinkNext href="/login" className="text-xs font-black uppercase tracking-widest text-text-secondary hover:text-text-primary px-3 py-2 transition-colors">
+            Sign In
+          </LinkNext>
+          <LinkNext
+            href="/register"
+            className="px-5 py-2.5 rounded-xl border border-glass-border hover:border-glass-border-hover text-text-secondary hover:text-text-primary text-xs font-black tracking-widest uppercase transition-all"
+          >
+            Register
+          </LinkNext>
         </div>
       </header>
 
