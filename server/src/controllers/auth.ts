@@ -243,8 +243,8 @@ export const googleLogin = async (req: Request, res: Response) => {
         return res.status(400).json({ error: 'Google verification service failed.' });
       }
     } else if (profile) {
-      // Developer Mode Simulator Flow
-      if (process.env.NODE_ENV === 'production') {
+      // Developer Mode Simulator Flow — allowed in production only when explicitly enabled
+      if (process.env.NODE_ENV === 'production' && process.env.ALLOW_GOOGLE_SIMULATOR !== 'true') {
         return res.status(400).json({ error: 'Simulator login not allowed in production.' });
       }
       email = profile.email;
