@@ -32,14 +32,8 @@ export default function LoginPage() {
   const [isGoogleOpen, setIsGoogleOpen] = useState(false);
   const [isOtpOpen, setIsOtpOpen] = useState(false);
 
-  // Already authenticated check
-  useEffect(() => {
-    if (isAuthenticated && user && user.id !== 'mock_guest_user_parksense') {
-      if (user.role === 'ADMIN') router.push('/admin');
-      else if (user.role === 'GUARD') router.push('/guard');
-      else router.push('/map');
-    }
-  }, [isAuthenticated, user, router]);
+  // Note: no auto-redirect here — a persisted session (e.g. guest demo)
+  // must not bounce users off the login page before they can sign in.
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,11 +108,11 @@ export default function LoginPage() {
       </div>
 
       {/* Right Screen: Frosted Glass Form Card */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 relative z-10">
-        <div className="w-full max-w-md p-8 sm:p-10 rounded-3xl border border-glass-border bg-bg-surface/85 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-          
+      <div className="lg:col-span-6 flex items-center justify-center p-4 sm:p-8 lg:p-12 relative z-10">
+        <div className="w-full max-w-md p-5 sm:p-10 rounded-3xl border border-glass-border bg-bg-surface/85 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+
           {/* Logo for mobile view */}
-          <div className="flex lg:hidden items-center justify-center mb-8">
+          <div className="flex lg:hidden items-center justify-center mb-6">
             <span className="font-display font-black lowercase tracking-tight text-2xl text-[#F0F2FF]">
               park<span className="text-accent">sense</span>
             </span>
@@ -147,7 +141,7 @@ export default function LoginPage() {
                   placeholder="e.g. student@parksense.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-white text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-white text-base sm:text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
                 />
               </div>
             </div>
@@ -164,7 +158,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-white text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-glass-border bg-bg-base/30 text-white text-base sm:text-sm focus:outline-none focus:border-accent hover:border-glass-border-hover focus:ring-1 focus:ring-accent-glow transition-all"
                 />
               </div>
             </div>
