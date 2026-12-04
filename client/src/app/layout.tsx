@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Outfit, Inter, Space_Mono } from 'next/font/google';
+import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import { Toaster } from 'react-hot-toast';
 import './globals.css';
 import Providers from './providers';
 
 // Optimize Google Fonts loading
-const outfit = Outfit({
+const outfit = Space_Grotesk({
   subsets: ['latin'],
   variable: '--font-display',
   weight: ['400', '500', '600', '700', '800', '900'],
@@ -19,7 +19,7 @@ const inter = Inter({
   display: 'swap',
 });
 
-const spaceMono = Space_Mono({
+const spaceMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   weight: ['400', '700'],
@@ -27,8 +27,13 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'ParkSense — Real-Time Smart Campus Parking Tracker',
-  description: 'Frosted, real-time parking tracking HUD, customized for AKTU campuses.',
+  title: 'ParkSense — Real-Time Smart Campus Parking Telemetry',
+  description: 'Live IoT parking telemetry, slot reservations and QR gate clearance for AKTU campuses.',
+  openGraph: {
+    title: 'ParkSense — Smart Campus Parking Telemetry',
+    description: 'Real-time IoT parking telemetry, reservations and QR gate clearance for AKTU campuses.',
+    type: 'website',
+  },
   manifest: '/manifest.json',
   icons: {
     icon: '/icon.png',
