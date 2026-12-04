@@ -23,7 +23,6 @@
     "ioredis": "^5.4.1",
     "jsonwebtoken": "^9.0.2",
     "node-cron": "^3.0.3",
-    "parksense-monorepo": "file:..",
     "socket.io": "^4.7.5",
     "winston": "^3.19.0",
     "zod": "^4.4.3"

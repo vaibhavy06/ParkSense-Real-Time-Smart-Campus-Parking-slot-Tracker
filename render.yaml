@@ -4,7 +4,8 @@ services:
     env: node
     rootDir: server
     buildCommand: npm run build
-    startCommand: npm start
+    startCommand: node scripts/ensure-db.js && npm start
+    healthCheckPath: /
     disk:
       name: sqlite-data
       mountPath: /var/data
@@ -16,3 +17,5 @@ services:
         value: production
       - key: DATABASE_URL
         value: file:/var/data/dev.db
+      - key: ALLOWED_ORIGINS
+        sync: false
