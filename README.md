@@ -2,191 +2,134 @@
 
 ParkSense is a full-stack, real-time web application designed to solve parking congestion and management on the AKTU campus. It provides a live telemetry dashboard, an interactive spatial map, and a reservation system that ensures a seamless parking experience for Students, Faculty, Guards, and Administrators.
 
-## 🚀 Features
-
-- **Real-Time Spatial Map:** A stunning, interactive, and responsive SVG-based campus map showcasing parking zones (Main Gate, Academic Block, Hostel & Canteen, Faculty Block) with live availability indicators.
-- **Smart Reservation System:** Users can place a 15-minute hold on a parking slot. The slot automatically expires and returns to the general pool if the user does not arrive in time.
-- **Role-Based Access Control (RBAC):**
-  - **Student:** Can view availability and reserve slots in designated general zones.
-  - **Faculty:** Has exclusive access to reserve and view slots in the Faculty Block.
-  - **Guard:** Can manage live entries/exits, verify reservations via QR/Number Plates, and manually toggle slot statuses.
-  - **Admin:** Has full access to view advanced analytics (peak hours, occupancy trends, zone utilization) and system simulations.
-- **Live Telemetry & Sockets:** Powered by Socket.io, the application instantly broadcasts slot status changes across all connected clients without needing a page refresh.
-- **Authentication & Security:** Robust JWT-based authentication stored in `httpOnly` cookies ensures secure sessions, along with a Google Login simulator and OTP-based login methods.
-
-## 🛠️ Technology Stack
-
-### Frontend (Client)
-- **Framework:** [Next.js](https://nextjs.org/) (App Router, React 18)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/) (Deep-space dark glassmorphic design)
-- **State Management:** [Zustand](https://zustand-demo.pmnd.rs/) (Client-side state) & React Query (Server-state synchronization)
-- **Icons:** Lucide React
-- **Graphics:** Custom SVG layouts and CSS micro-animations
-
-### Backend (Server)
-- **Framework:** Node.js with [Express.js](https://expressjs.com/)
-- **Database ORM:** [Prisma](https://www.prisma.io/)
-- **Database Engine:** SQLite (Development) / PostgreSQL (Production ready)
-- **Real-Time Engine:** [Socket.io](https://socket.io/)
-- **Authentication:** JSON Web Tokens (JWT) & bcrypt for password hashing
-- **Caching:** Redis integration available for high-throughput scaling
-
-## 📦 Project Structure
-
-The repository is structured as a monorepo containing both the client and the server:
-
-```text
-smartparking/
-├── client/                 # Next.js Frontend Application
-│   ├── src/app/            # App Router pages (Map, Auth, Admin, Guard, etc.)
-│   ├── src/components/     # Reusable UI components (Map SVG, HUDs, Overlays)
-│   ├── src/hooks/          # Custom React Query hooks (useAuth, useReservation)
-│   ├── src/store/          # Zustand state managers
-│   └── tailwind.config.ts  # Tailwind UI token definitions
-│
-├── server/                 # Express.js Backend API
-│   ├── prisma/             # Database schema and seed scripts
-│   ├── src/controllers/    # API logic (auth, reservations, slots, logs)
-│   ├── src/middleware/     # Security and role-verification middlewares
-│   ├── src/routes/         # API endpoint definitions
-│   └── src/index.ts        # Server entry point & Socket.io setup
-└── README.md
-```
-
-## 💻 Getting Started (Local Development)
-
-### Prerequisites
-- Node.js (v18+)
-- npm or yarn
-
-### 1. Install Dependencies
-Install dependencies for both the frontend and the backend.
-```bash
-# In the root directory (if you have a root package.json)
-npm install
-
-# Or manually:
-cd client && npm install
-cd ../server && npm install
-```
-
-### 2. Configure Environment Variables
-Ensure you have the required `.env` files set up.
-
-**Backend (`server/.env`):**
-```env
-PORT=5000
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="your_super_secret_jwt_key"
-NODE_ENV=development
-```
-
-**Frontend (`client/.env.local`):**
-```env
-NEXT_PUBLIC_API_URL="http://localhost:5000/api"
-NEXT_PUBLIC_SOCKET_URL="http://localhost:5000"
-```
-
-### 3. Initialize the Database
-Run Prisma migrations and seed the database with mock slots, zones, and users.
-```bash
-cd server
-npx prisma generate
-npx prisma db push
-npm run prisma:seed
-```
-
-### 4. Run the Application
-You can run both servers simultaneously.
-
-**Start the Backend API (runs on port 5000):**
-```bash
-cd server
-npm run dev
-```
-
-**Start the Frontend Next.js app (runs on port 3000):**
-```bash
-cd client
-npm run dev
-```
-
-Visit `http://localhost:3000` in your browser.
-
-## 👥 Default Seeded Accounts
-You can test the application using the following seeded accounts:
-- **Admin:** `admin@parksense.in` / `admin123`
-- **Faculty:** `faculty@parksense.in` / `faculty123`
-- **Student:** `student1@parksense.in` / `student123`
-- **Guard:** `guard@parksense.in` / `guard123`
-
-## 🎨 Design Philosophy
-ParkSense utilizes a "Deep-Space Dark Glassmorphic" design language. It emphasizes clear, neon-accented telemetry data layered over frosted glass panels to give users an immediate, high-tech understanding of the campus parking situation at a glance.
-
-## 🔒 Security
-- All sensitive API routes are strictly protected by `authenticateToken` middleware.
-- Passwords are salted and hashed using `bcrypt`.
-- Authentication state is persisted securely using `httpOnly`, `SameSite=lax` browser cookies to prevent XSS attacks.
-
 ## 🌐 Live Deployment
 
 | Component | URL |
 |---|---|
 | **Frontend (Next.js)** | https://client-rose-xi.vercel.app |
-| **Backend API (Express)** | https://server-six-eta-96.vercel.app |
-| **Database** | Prisma Postgres (Vercel Marketplace, serverless Postgres) |
+| **Backend API (Express, serverless)** | https://server-six-eta-96.vercel.app |
+| **Database** | Prisma Postgres (Vercel Marketplace, managed) |
 
-**Quick access:** click **Try Live Demo** on the landing page for one-click guest access — no credentials needed. Demo accounts are listed below.
+**Try it instantly:** open the frontend → click **Try Live Demo** (one-click guest login) or **Sign in with Google** (simulator account picker) — no credentials needed.
 
-## 🏗️ System Architecture
+**Demo accounts:** `student1@parksense.in` / `student123` · `faculty@parksense.in` / `faculty123` · `guard@parksense.in` / `guard123` · `admin@parksense.in` / `admin123`
 
-ParkSense is a real-time IoT-enabled campus parking platform built as a TypeScript monorepo.
+> 📐 Full system design, data model, and request flows: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
 
-```mermaid
-flowchart LR
-    subgraph Clients
-        Browser["Web Browser<br/>(Next.js 14 SPA)"]
-        IoT["IoT Sensors<br/>(ESP32 nodes)"]
-    end
+## 🚀 Features
 
-    subgraph Vercel["Vercel (Serverless)"]
-        FE["Frontend<br/>client-rose-xi.vercel.app<br/>React 18 + Tailwind + Zustand + React Query"]
-        API["Backend API<br/>server-six-eta-96.vercel.app<br/>Express.js serverless functions"]
-    end
+- **Real-Time Spatial Map:** Interactive SVG campus map with 4 zones (Main Gate, Academic Block, Hostel & Canteen, Faculty Block), 90 slots, live occupancy indicators, zone filters, and "Find Nearest" assist.
+- **Smart Reservation System:** 15-minute slot holds with countdown timers, auto-expiry release, role-based zone restrictions (students vs faculty), and conflict-safe transactional booking.
+- **Scannable QR Gate Passes:** Every reservation issues a real QR code (reservation ID) shown on the success ticket and the live-map reservation card; guards verify it via a camera scanner or manual entry.
+- **Guard Gate Console:** QR clearance scanner (camera-based, cross-browser via `html5-qrcode`), tactile override desk, entry/exit logging, and a live queue of active holds.
+- **Admin Telemetry Dashboard:** Campus-wide analytics — peak-hour heatmaps, zone utilization, occupancy trends, entry/exit history (30 days seeded), and simulation controls.
+- **IoT Sensor Pipeline:** Authenticated device telemetry endpoint (`POST /api/iot/slot-update`) with per-device API keys, stale-reading rejection, heartbeat tracking, and a bundled ESP32 simulator (`npm run dev:iot`).
+- **Authentication:** JWT (httpOnly cookie + Bearer), email/password, one-click guest access, phone OTP flow, and Google sign-in (ID-token verification + dev simulator).
 
-    subgraph Data["Data & Realtime"]
-        PG[("Prisma Postgres<br/>Users · Slots · Zones ·<br/>Reservations · EntryLogs · SensorDevices")]
-    end
+## 🛠️ Technology Stack
 
-    Browser -->|"REST /api/*<br/>JWT Bearer + httpOnly cookie"| API
-    Browser -.->|"Socket.io (local dev only)"| API
-    IoT -->|"POST /api/iot/slot-update<br/>deviceId + apiKey"| API
-    API --> PG
-    API -->|"slot/zone updates"| Browser
+### Frontend (`client/`)
+- **Framework:** Next.js 14 (App Router, React 18), TypeScript
+- **Styling:** Tailwind CSS — dark glassmorphic "telemetry HUD" design system
+- **State:** Zustand (auth, slots, reservations) + TanStack React Query (server state, 30s polling fallback)
+- **Real-time:** socket.io-client (long-running deployments); QR rendering via `qrcode.react`; camera scanning via `html5-qrcode`
+
+### Backend (`server/`)
+- **Runtime:** Node.js + Express 4, TypeScript
+- **API style:** REST under `/api` — auth, slots, zones, reservations, logs, analytics, dashboard, IoT
+- **Database:** Prisma ORM → PostgreSQL (Prisma Postgres on Vercel; SQLite supported for local dev via `file:` URL)
+- **Auth:** JWT + bcryptjs password hashing, role middleware (`STUDENT`, `FACULTY`, `GUARD`, `ADMIN`)
+- **Validation:** Zod schemas · **Security:** Helmet, CORS allowlist, express-rate-limit
+- **Background:** node-cron reservation auto-release (long-running mode), traffic simulator, Winston logging
+
+## 📦 Project Structure
+
+```text
+smartparking/
+├── client/                  # Next.js frontend
+│   ├── src/app/             # Routes: / (landing), /login, /register, /map,
+│   │                        #   /reserve, /guard, /admin, /admin/analytics
+│   ├── src/components/      # CampusMap, reservation wizard, guard console,
+│   │                        #   panels, auth modals, UI kit
+│   ├── src/hooks/           # useAuth, useSlots, useReservation, useSocket
+│   └── src/store/           # Zustand stores (auth, slot, reservation, UI)
+│
+├── server/                  # Express backend
+│   ├── api/index.ts         # Vercel serverless entry (Express app, no sockets)
+│   ├── src/app.ts           # Express app factory (middleware + routes)
+│   ├── src/index.ts         # Long-running entry (HTTP + Socket.io + cron + sim)
+│   ├── src/controllers/     # auth, slots, zones, reservations, logs,
+│   │                        #   analytics, dashboard, iot
+│   ├── src/services/        # prisma db client, socket.io, redis cache
+│   ├── src/utils/           # cron jobs, lazy reservation expiry, logger, CORS
+│   ├── prisma/              # schema.prisma (PostgreSQL), seed.ts
+│   └── scripts/             # iot-simulator.mjs, ensure-db.js bootstrap
+│
+├── docs/ARCHITECTURE.md     # System design & architecture deep-dive
+├── render.yaml              # Render blueprint (alternative backend host)
+└── package.json             # Monorepo scripts (dev:server, dev:client, dev:iot)
 ```
 
-### Components
+## 💻 Local Development
 
-- **Frontend (`client/`)** — Next.js 14 App Router, Tailwind CSS glassmorphic UI, Zustand for client state, TanStack Query for server state, Socket.io client for live pushes (falls back to 30s polling on serverless).
-- **Backend (`server/`)** — Express.js REST API deployed as a single Vercel serverless function (`api/index.ts` → `src/app.ts`). JWT auth (httpOnly cookies + Bearer), bcryptjs password hashing, Zod validation, helmet + rate limiting, role-based access (STUDENT / FACULTY / GUARD / ADMIN).
-- **Database** — PostgreSQL via Prisma ORM (Prisma Postgres on Vercel; SQLite `dev.db` supported locally via the same schema).
-- **IoT Layer** — `SensorDevice` registry + `POST /api/iot/slot-update` telemetry endpoint with per-device API keys, stale-reading guards, and `scripts/iot-simulator.mjs` for development.
+### Prerequisites
+- Node.js 18+
+- npm
 
-### Core Flows
+### Setup
 
-1. **Reservation hold:** user picks zone → slot → confirms vehicle plate → `POST /api/reservations` transactionally marks slot `RESERVED` and creates a 15-minute `Reservation`. Overdue holds are released lazily per-request (`expireOverdueReservations`) since serverless has no cron.
-2. **Gate clearance:** success screen + map card render a real QR (`qrcode.react`) encoding the reservation ID. Guard scans it via the camera scanner (`html5-qrcode`) or types the ID → `POST /api/logs/verify-qr` marks the reservation `FULFILLED`, slot `OCCUPIED`, and writes an `EntryLog`.
-3. **Auth:** email/password, Google sign-in (ID-token verification or simulator behind `ALLOW_GOOGLE_SIMULATOR`), phone OTP, and one-click guest login (`POST /api/auth/guest`).
-4. **Analytics:** 30-day seeded `EntryLog` history powers admin dashboards, peak-hour heatmaps, and zone utilization.
+```bash
+# Install dependencies
+npm run install:all
 
-### Deployment Topology
+# Configure environment
+cp server/.env.example server/.env        # set DATABASE_URL, JWT_SECRET, IOT_MASTER_KEY
+cp client/.env.example client/.env.local   # NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SOCKET_URL
 
-- **Frontend:** Vercel project `client` (Next.js static + serverless rendering).
-- **Backend:** Vercel project `server` (Express app as `api/index.ts` function, `maxDuration: 30s`, catch-all rewrite).
-- **Database:** Prisma Postgres provisioned via Vercel Marketplace; env vars `DATABASE_URL`/`DATABASE_URL_POOLED` injected into the API project.
-- **Env vars:** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` (frontend), `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV`, `ALLOWED_ORIGINS`, `ALLOW_GOOGLE_SIMULATOR`, `IOT_MASTER_KEY` (backend).
+# Database (PostgreSQL — e.g. docker-compose.yml postgres, or Prisma Postgres)
+cd server
+npx prisma generate
+npx prisma db push
+npx ts-node prisma/seed.ts                # demo data: users, 90 slots, 30 days of logs
 
-### Known Serverless Limitations
+# Run everything
+npm run dev:server    # API on :5000 (nodemon + Socket.io + cron + simulator)
+npm run dev:client    # Next.js on :3000
+npm run dev:iot       # optional: ESP32 sensor telemetry simulator
+```
 
-- Socket.io WebSockets are unavailable on Vercel — clients fall back to React Query polling (30s).
-- The traffic simulator and cron jobs only run in long-running mode (`npm run dev:server`); production relies on lazy expiry.
+For **SQLite local dev**, set `DATABASE_URL="file:./dev.db"` — note the schema provider is `postgresql`, so use Postgres for day-to-day work (docker-compose includes a ready-made instance).
+
+## 🔌 API Overview
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` `/login` `/logout` `/google` `/guest` `/otp/send` `/otp/verify` | public | Authentication |
+| GET | `/api/auth/me` | JWT | Current user |
+| GET | `/api/slots` `/api/zones` | public | Live occupancy (cached, socket-pushed) |
+| PATCH | `/api/slots/:id/status` | GUARD/ADMIN | Manual slot override |
+| POST/DELETE | `/api/reservations` `/api/reservations/:id` | JWT | Create/cancel 15-min hold |
+| GET | `/api/reservations/mine` `/active` | JWT / GUARD+ | My hold / gate queue |
+| POST | `/api/logs` `/api/logs/verify-qr` | JWT / GUARD | Entry/exit logging, QR fulfillment |
+| GET | `/api/analytics/*` `/api/dashboard/*` | JWT | Telemetry & reports |
+| POST | `/api/iot/slot-update` | device key | Sensor telemetry ingress |
+| GET | `/api/iot/devices` `/health` | ADMIN | Sensor fleet status |
+
+## 🚢 Deployment
+
+- **Frontend:** Vercel project `client` — auto-deploys from `client/` (`vercel --prod`)
+- **Backend:** Vercel project `server` — `api/index.ts` serverless function + Prisma Postgres (`vercel --prod` from `server/`)
+- **Database:** Prisma Postgres (Vercel Marketplace) — `DATABASE_URL` / `DATABASE_URL_POOLED` env vars
+- **Alternative:** `render.yaml` Blueprint deploys the long-running Express server (Socket.io + cron + persistent SQLite disk) — see `docs/ARCHITECTURE.md` for trade-offs.
+
+### Required env vars
+
+**Client:** `NEXT_PUBLIC_API_URL` (e.g. `https://<api>.vercel.app/api`), `NEXT_PUBLIC_SOCKET_URL`
+
+**Server:** `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV=production`, `ALLOWED_ORIGINS` (optional extra CORS origins; `*.vercel.app` allowed by default), `ALLOW_GOOGLE_SIMULATOR=true` (demo Google picker), `IOT_MASTER_KEY` (sensor simulator)
+
+## ⚠️ Production notes (serverless mode)
+
+- Socket.io requires a long-running server — on Vercel, clients fall back to React Query polling (30s). Deploy via `render.yaml`/Docker for true push updates.
+- Reservation auto-expiry runs lazily inside `GET /api/slots` (`src/utils/expire.ts`) instead of cron.
+- Traffic simulation and the IoT simulator are long-running processes — run `scripts/iot-simulator.mjs` against the API URL to emulate sensors.
